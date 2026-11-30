@@ -286,7 +286,39 @@ def parse_product(dn, url, h):
     for k, v in re.findall(r'<tr[^>]*>\s*<t[hd][^>]*class="[^"]*param[^"]*name[^"]*"[^>]*>(.*?)</t[hd]>\s*<t[hd][^>]*>(.*?)</t[hd]>', h, re.S):
         params.append([html.unescape(re.sub(r'<[^>]+>', '', k)).strip(), html.unescape(re.sub(r'<[^>]+>', '', v)).strip()])
     return {'dn': dn, 'url': url, 'name': name, 'stock': stock, 'price': price, 'image': main,
-            'imageBig': absu(big.group(1)) if big else '', 'gallery': imgs, 'desc': desc, 'params': params}
+            'imageBig': absu(big.group(1)) if big else '', 'gallery': imgs, 'desc': desc, 'params': params,
+            'related': parse_related(h, dn)}
+
+
+def parse_related(h, dn):
+    """Blok „Související zboží“ v detailu produktu (div.spc > h3 + owl-carousel s boxy .product)."""
+    i = h.find('>Související zboží<')
+    if i < 0:
+        return []
+    sec = h[i:]
+    ends = [sec.find(k, 20) for k in ('<h3', 'id="description"', 'id="footer"', 'class="detail-tabs', '<div class="spc"')]
+    ends = [e for e in ends if e > 0]
+    sec = sec[:min(ends)] if ends else sec[:150000]
+    out, seen = [], set()
+    starts = [m.start() for m in re.finditer(r'<div class="product[ "][^>]*data-id="(\d+)"', sec)]
+    for k, st in enumerate(starts):
+        blk = sec[st:starts[k + 1] if k + 1 < len(starts) else len(sec)]
+        rid = re.search(r'data-id="(\d+)"', blk).group(1)
+        if rid == dn or rid in seen:
+            continue
+        seen.add(rid)
+        nm = re.search(r'data-name="([^"]*)"', blk)
+        href = re.search(r'href="([^"]*-d\d+\.htm)"', blk)
+        img = re.search(r'<img[^>]+src="([^"]*/fotky\d+/[^"]+)"', blk)
+        pr = re.search(r'class="product_price_text"[^>]*>([^<]+)<', blk)
+        price = ''
+        if pr:
+            price = html.unescape(pr.group(1)).replace('\xa0', ' ').replace('CZK', '').replace(' ', '').replace(',', '.').strip()
+        stock = 'skladem' if 'class="stock_yes"' in blk else ('není skladem' if 'class="stock_no"' in blk else '?')
+        out.append({'dn': rid, 'name': html.unescape(nm.group(1)).strip() if nm else '',
+                    'url': absu(href.group(1)) if href else '', 'image': absu(img.group(1)) if img else '',
+                    'price': price, 'stock': stock})
+    return out
 
 
 def main():

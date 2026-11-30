@@ -398,6 +398,11 @@
     .eshop-html hr { border:none; border-top:1px solid var(--border); margin:12px 0; }
     .eshop-html h2, .eshop-html h3 { font-size:16px; margin:10px 0 6px; }
     .eshop-html a { color:var(--blue); }
+    .continue-btn { display:block; width:100%; margin-top:8px; padding:12px 16px; border-radius:12px; border:2px solid var(--border); background:var(--card); color:var(--text); font-weight:700; font-size:15px; cursor:pointer; font-family:inherit; }
+    .continue-btn:hover { border-color:var(--blue); color:var(--blue); }
+    .detail-related { margin-top:28px; }
+    .detail-related h3 { font-size:18px; margin:0 0 12px; }
+    .related-ext { font-size:11px; color:var(--text-muted); white-space:nowrap; align-self:flex-end; }
     .detail-desc { margin-top:28px; background:var(--card); border:1px solid var(--border); border-radius:14px; padding:18px 20px; }
     .detail-desc h3 { margin:0 0 10px; font-size:18px; }
     .detail-desc .eshop-html div[style*="float"], .detail-desc .eshop-html img[style*="float"] { float:none !important; }
@@ -2439,10 +2444,10 @@ function CatalogPage() {
 
 /* ===================== DETAIL PAGE ===================== */
 function DetailPage() {
-  const { selectedProduct: p, setPage, setFilterCategory, addToCart, toggleFavorite, favorites, showToast, details } = useApp();
+  const { selectedProduct: p, setPage, setFilterCategory, filterCategory, search, addToCart, toggleFavorite, favorites, showToast, details, products } = useApp();
   const [qty, setQty] = useState(1);
   const [imgIdx, setImgIdx] = useState(0);
-  useEffect(() => { setImgIdx(0); }, [p && p.id]);
+  useEffect(() => { setImgIdx(0); setQty(1); }, [p && p.id]);
   if(!p) { setPage('catalog'); return null; }
   const dnum = productDnum(p);
   const det = (details && dnum && details.products[dnum]) || null;
@@ -2454,6 +2459,12 @@ function DetailPage() {
   const handleAdd = () => { addToCart(p, qty); showToast(`${qty}× přidáno do košíku`); };
   const handleFav = () => { toggleFavorite(p.id); showToast(isFav ? 'Odebráno z oblíbených' : 'Přidáno do oblíbených'); };
   const catObj = CATEGORIES.find(c=>c.id===p.categorySlug);
+  /* Pokračovat v nákupu = zpět do katalogu (s filtrem / hledáním, ze kterého zákazník přišel) */
+  const continueShopping = () => { if(!filterCategory && !search) setFilterCategory(p.categorySlug); setPage('catalog'); };
+  /* Související zboží z obchod.fimas.cz: [dn, název, obrázek, cena bez DPH, skladem, url] */
+  const byDn = {};
+  products.forEach(x => { const d = productDnum(x); if(d && !byDn[d]) byDn[d] = x; });
+  const related = ((det && det.r) || []).filter(r => r[0] !== dnum).map(r => byDn[r[0]] ? { prod: byDn[r[0]] } : { ext: r });
 
   return (
     <div className="detail-page">
@@ -2499,6 +2510,7 @@ function DetailPage() {
               {isFav ? '❤️' : '🤍'}
             </button>
           </div>
+          <button className="continue-btn" onClick={continueShopping}>← Pokračovat v nákupu</button>
           {p.url && (
             <a href={p.url} target="_blank" rel="noopener noreferrer" className="add-cart-btn" style={{display:'flex',alignItems:'center',justifyContent:'center',gap:8,marginTop:8,background:'var(--navy)',textDecoration:'none',color:'#fff'}}>
               🛒 Zobrazit na e-shopu FIMAS
@@ -2517,6 +2529,33 @@ function DetailPage() {
           <EshopHtml html={descHtml}/>
         </div>
       )}
+      {related.length > 0 && (
+        <div className="detail-related">
+          <h3>Související zboží</h3>
+          <div className="p-grid">
+            {related.map(r => r.prod ? <ProductCard key={'p' + r.prod.id} product={r.prod}/> : (
+              <a key={'e' + r.ext[0]} className="p-card" href={r.ext[5] || ('https://obchod.fimas.cz/-d' + r.ext[0] + '.htm')} target="_blank" rel="noopener noreferrer" style={{textDecoration:'none',color:'inherit'}}>
+                <div className="p-card-img">
+                  {r.ext[2] ? <img src={r.ext[2]} alt={r.ext[1]} loading="lazy" onError={e=>{e.target.style.display='none'}}/> : <div className="no-img">📦</div>}
+                </div>
+                <div className="p-card-body">
+                  <div className="p-card-code" style={{color: r.ext[4] ? 'var(--green)' : 'var(--orange)', fontWeight:600, fontSize:11}}>{r.ext[4] ? '● Skladem' : '● Na objednávku'}</div>
+                  <div className="p-card-name">{r.ext[1]}</div>
+                  <div className="p-card-bottom">
+                    <div className="p-card-price">
+                      {r.ext[3] != null ? <>{fmtPrice(r.ext[3])}<small>bez DPH</small></> : <small>cena na e-shopu</small>}
+                    </div>
+                    <span className="related-ext">obchod.fimas.cz ↗</span>
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+      <div style={{marginTop:24,textAlign:'center'}}>
+        <button className="continue-btn" style={{maxWidth:320}} onClick={continueShopping}>← Pokračovat v nákupu</button>
+      </div>
     </div>
   );
 }

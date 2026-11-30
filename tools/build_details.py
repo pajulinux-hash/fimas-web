@@ -32,6 +32,9 @@ for dn, p in d['products'].items():
         e['g'] = gal
     if p.get('image'):
         e['i'] = p['image'].replace(' ', '%20')
+    if p.get('related'):  # Související zboží: [dn, název, obrázek, cena bez DPH, skladem 1/0, url]
+        e['r'] = [[r['dn'], r['name'], (r.get('image') or '').replace(' ', '%20'), float(r['price']) if re.match(r'^\d+(\.\d+)?$', r.get('price') or '') else None,
+                   1 if r.get('stock') == 'skladem' else 0, r.get('url') or ''] for r in p['related']]
     if e:
         products[dn] = e
 descs = {k: v for k, v in d['descriptions'].items() if k in used}
@@ -90,6 +93,6 @@ os.makedirs(OUT_DIR, exist_ok=True)
 json.dump(details, open(os.path.join(OUT_DIR, 'adr-details.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 json.dump({'generated': d['generated'], 'katalog': katalog}, open(os.path.join(OUT_DIR, 'adr-katalog.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print('adr-details.json:', os.path.getsize(os.path.join(OUT_DIR, 'adr-details.json')) // 1024, 'kB |',
-      'produktů', len(products), 'popisů', len(descs), 'kategorií s obsahem', len(cat_html), list(cat_html),
+      'produktů', len(products), 'se souvisejícím zbožím', sum(1 for v in products.values() if v.get('r')), 'popisů', len(descs), 'kategorií s obsahem', len(cat_html), list(cat_html),
       '| rozkresů typů', len(type_img), '| prázdných typů', len(empty_types), '| facety', {k: list(v) for k, v in facets.items()},
       '| návod', bool(guide), '| katalog', list(katalog), os.path.getsize(os.path.join(OUT_DIR, 'adr-katalog.json')) // 1024, 'kB')
