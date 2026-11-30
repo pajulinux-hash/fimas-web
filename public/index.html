@@ -621,9 +621,11 @@ function mergeProducts(embedded, dataJsonRaw) {
     const slugs = [...new Set(es.filter(e => isMappedCat(e.category)).map(e => resolveCategory(e.category, p.name)))].filter(sl => sl !== p.categorySlug);
     if (slugs.length) p.extraSlugs = slugs;
   });
-  if (unverified.length) console.warn('[ADR E-shop] Nenalezeno v data.json (' + unverified.length + '):', unverified);
-  console.log('[ADR E-shop] Merged: ' + embedded.length + ' embedded (' + matched + ' synced) + ' + addedCount + ' from data.json = ' + result.length + ' total');
-  return result;
+  // Položky, které na obchod.fimas.cz nejsou (ani v jiné sekci), nezobrazujeme – sortiment = obchod.fimas.cz
+  if (unverified.length) console.warn('[ADR E-shop] Nenalezeno v data.json – skryto (' + unverified.length + '):', unverified);
+  const visible = result.filter(p => !p.unverified);
+  console.log('[ADR E-shop] Merged: ' + embedded.length + ' embedded (' + matched + ' synced) + ' + addedCount + ' from data.json = ' + visible.length + ' total');
+  return visible;
 }
 const ORDER_EMAIL = 'adr@fimas.cz'; // TEST: adr@fimas.cz → PRODUKCE: fimasinfo@gmail.com
 // Cloud Function URL for sending HTML order emails

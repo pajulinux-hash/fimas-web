@@ -36,7 +36,7 @@ const num = (v) => { const s = String(v || '').replace(/&nbsp;|\s|CZK|Kč/g, '')
   dataJson.forEach(p => { const dn = L.extractDnum(p.url); if (!dn) return; if (!djByDn.has(dn)) djByDn.set(dn, []); djByDn.get(dn).push(p); });
 
   const cats = crawl.categories.filter(c => !c.error);
-  const leafName = (c) => (c.crumbs && c.crumbs.length ? c.crumbs[c.crumbs.length - 1] : (c.title || '').split(' / ').pop());
+  const leafName = (c) => String(c.crumbs && c.crumbs.length ? c.crumbs[c.crumbs.length - 1] : (c.title || '').split(' / ').pop()).replace(/\s+/g, ' ').trim();
   const isType = (c) => (c.crumbs || []).some(x => /^TYP (NÁPRAVY|BRZDY)/i.test(x)) && (c.crumbs || []).length >= 3;
   const crawlProd = crawl.products;
   const catsOf = new Map(); // dn -> [category]
@@ -98,11 +98,11 @@ const num = (v) => { const s = String(v || '').replace(/&nbsp;|\s|CZK|Kč/g, '')
   // E) TYP podsekce
   say('\n=== E) TYP NÁPRAVY / TYP BRZDY ===');
   const typeCats = cats.filter(isType);
-  const djCats = new Set(dataJson.map(p => p.category));
+  const djCats = new Set(dataJson.map(p => String(p.category || '').replace(/\s+/g, ' ').trim()));
   const typeMissing = typeCats.filter(c => !djCats.has(leafName(c)));
   say('podsekcí na obchod.fimas.cz:', typeCats.length, '| chybí v data.json (nový e-shop je nezná):', typeMissing.length, typeMissing.map(c => leafName(c) + ' (' + (c.items || []).length + ')').join(' | '));
   let typeItemMiss = [];
-  typeCats.forEach(c => { const nm = leafName(c); (c.items || []).forEach(i => { const e = djByDn.get(i.dn) || []; if (!e.some(x => x.category === nm)) typeItemMiss.push(nm + ': d' + i.dn + ' ' + (i.title || '')); }); });
+  typeCats.forEach(c => { const nm = leafName(c); (c.items || []).forEach(i => { const e = djByDn.get(i.dn) || []; if (!e.some(x => String(x.category || '').replace(/\s+/g, ' ').trim() === nm)) typeItemMiss.push(nm + ': d' + i.dn + ' ' + (i.title || '')); }); });
   say('položek v podsekcích, které data.json k dané podsekci nemá:', typeItemMiss.length); typeItemMiss.slice(0, 60).forEach(x => say(' -', x));
   R.typeMissing = typeMissing.map(leafName); R.typeItemMiss = typeItemMiss;
 
@@ -111,6 +111,7 @@ const num = (v) => { const s = String(v || '').replace(/&nbsp;|\s|CZK|Kč/g, '')
   const noImg = [], diffImg = [], gal = [];
   catsOf.forEach((cl, dn) => {
     const p = byDn.get(dn), c = crawlProd[dn]; if (!p || !c || c.error) return;
+    if (/pripravujeme/i.test(c.image || '')) return; // na obchod.fimas.cz jen „obrázek připravujeme“
     if (c.image && !p.image) noImg.push('d' + dn + ' ' + p.name);
     else if (c.image && p.image && base(c.image) !== base(p.image)) diffImg.push('d' + dn + ' ' + p.name + ' | nový: ' + base(p.image) + ' | obchod: ' + base(c.image));
     if ((c.gallery || []).length > 1) gal.push('d' + dn + ' ' + p.name + ' (' + c.gallery.length + ' fotek)');
