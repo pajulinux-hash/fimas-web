@@ -300,7 +300,7 @@ def parse_related(h, dn):
     ends = [e for e in ends if e > 0]
     sec = sec[:min(ends)] if ends else sec[:150000]
     out, seen = [], set()
-    starts = [m.start() for m in re.finditer(r'<div class="product[ "][^>]*data-id="(\d+)"', sec)]
+    starts = [m.start() for m in re.finditer(r'<div\s+class="product[\s"][^>]*?data-id="(\d+)"', sec)]
     for k, st in enumerate(starts):
         blk = sec[st:starts[k + 1] if k + 1 < len(starts) else len(sec)]
         rid = re.search(r'data-id="(\d+)"', blk).group(1)
