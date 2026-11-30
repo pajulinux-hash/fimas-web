@@ -572,6 +572,8 @@ function syncFromData(cur, dp) {
   const np = parsePrice(dp.price);
   if (np > 0) { u.price = np; u.priceDPH = Math.round(np * 1.21 * 100) / 100; }
   if (dp.stock !== undefined) u.stock = dp.stock === 'skladem';
+  // zařazení podle obchod.fimas.cz (podskupina sekce ADR), ne podle vložených dat
+  if (isMappedCat(dp.category)) { const sl = resolveCategory(dp.category, dp.name); const co = CATEGORIES.find(c => c.id === sl); if (co) { u.categorySlug = sl; u.category = co.name; } }
   return { ...cur, ...u };
 }
 /* kategorie e-shopu, do kterých produkt na obchod.fimas.cz patří (jen skutečné kategorie, ne filtry typu „265 mm“) */
@@ -766,7 +768,7 @@ const CATEGORIES = [
   {id:'hydraulic-cylinders',name:'Válec hydraulický',icon:'🔧',desc:'Hydraulické válce pro přívěsy ADR'},
   {id:'hub-caps',name:'Víčko náboje ADR',icon:'🔘',desc:'Plechová víčka nábojů narážecí a šroubovací'},
   /* mimo podskupiny e-shopu – zobrazí se jen když v nich něco zbude */
-  {id:'brake-accessories',name:'Ostatní díly ADR',icon:'⚙️',desc:'Díly zařazené na obchod.fimas.cz jen v TYP BRZDY / TYP NÁPRAVY',hideEmpty:true},
+  {id:'brake-accessories',name:'Ostatní díly ADR',icon:'⚙️',desc:'Díly zařazené na obchod.fimas.cz jen v TYP BRZDY / TYP NÁPRAVY',hidden:true},
   {id:'axle-types',name:'Typ nápravy',icon:'🔧',desc:'Díly podle typu nápravy ADR (náboje, ložiska, těsnění)',special:true},
   {id:'brake-types',name:'Typ brzdy',icon:'🛞',desc:'Díly podle typu brzdy ADR (bubny, čelisti, obložení)',special:true},
 ];
@@ -2026,7 +2028,7 @@ function CategoryGrid() {
 
       <h2 className="section-title">📦 Kategorie dílů</h2>
       <div className="cat-grid">
-        {CATEGORIES.filter(c => !c.special).filter(c => !c.hideEmpty || products.some(p => inCat(p, c.id))).map(cat => {
+        {CATEGORIES.filter(c => !c.special && !c.hidden).map(cat => {
           const catProds = products.filter(p => inCat(p, cat.id));
           const count = catProds.length;
           const catImage = catProds.length > 0 ? catProds[0].image : null;
@@ -2231,7 +2233,7 @@ function CatalogPage() {
               {CATEGORIES.filter(c => c.special).map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
             </optgroup>
             <optgroup label="── Produkty ──">
-              {CATEGORIES.filter(c => !c.special).filter(c => !c.hideEmpty || products.some(p => inCat(p, c.id))).map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
+              {CATEGORIES.filter(c => !c.special && !c.hidden).map(c => <option key={c.id} value={c.id}>{c.icon} {c.name}</option>)}
             </optgroup>
           </select>
         </div>
