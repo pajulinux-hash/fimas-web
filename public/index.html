@@ -177,6 +177,9 @@
     .detail-image-box { background:#f1f5f9; border-radius:var(--radius-lg); display:flex; align-items:center; justify-content:center; padding:32px; min-height:300px; border:1px solid var(--border); }
     .detail-image-box .no-img { font-size:80px; opacity:0.2; }
     .detail-info h1 { font-size:24px; font-weight:800; line-height:1.3; margin-bottom:4px; }
+    .p-card-fno { font-size:11px; color:var(--text-muted); font-family:'JetBrains Mono',monospace; margin-top:2px; }
+    .detail-fno { font-size:13px; color:var(--text-muted); margin:0 0 8px; }
+    .detail-fno b { font-family:'JetBrains Mono',monospace; color:var(--text); font-weight:600; }
     .detail-code { font-size:14px; font-family:'JetBrains Mono',monospace; color:var(--text-muted); margin-bottom:16px; }
     .detail-price-box { background:var(--bg); border-radius:var(--radius); padding:16px; margin-bottom:20px; border:1px solid var(--border); }
     .detail-price-main { font-size:28px; font-weight:800; color:var(--navy); font-family:'JetBrains Mono',monospace; }
@@ -559,6 +562,13 @@ function extractDnum(url) {
    AUTO-UPDATE: cena + dostupnost se u KAŽDÉ vložené položky přebírá z data.json
    (scraper obchod.fimas.cz, Cloud Scheduler denně 3:00). Párování: p.dn → d-číslo v URL → přesný název. */
 const parsePrice = (v) => typeof v === 'string' ? parseFloat(v.replace(/\s/g,'').replace(',','.')) : (v || 0);
+/* Číslo produktu z číselníku FIMAS (obchod.fimas.cz → adr-details.json products[dn].n) */
+function fimasNo(p) {
+  if(!p) return '';
+  if(p.fno) return p.fno;
+  const dn = p.dn || extractDnum(p.url);
+  return (DETAILS && DETAILS.products && dn && DETAILS.products[dn] && DETAILS.products[dn].n) || '';
+}
 function syncFromData(cur, dp) {
   const u = { synced: true };
   const djSub = dp.subtitle || '';
@@ -2075,6 +2085,7 @@ function ProductCard({product}) {
         </div>
         <div className="p-card-name">{product.name}</div>
         {product.subtitle && <div style={{fontSize:11,color:'var(--text-muted)',fontFamily:'JetBrains Mono,monospace',marginTop:2,lineHeight:1.3}}>{product.subtitle}</div>}
+        {fimasNo(product) && <div className="p-card-fno">Č. produktu: {fimasNo(product)}</div>}
         <div className="p-card-bottom">
           <div className="p-card-price">
             {fmtPrice(product.price)}
@@ -2125,9 +2136,9 @@ function CatalogPage() {
       // If search contains multiple terms separated by space, match ANY of them (OR logic for axle brake dims)
       const terms = q.split(/\s+/).filter(t => t.length > 0);
       if(terms.length > 1) {
-        arr = arr.filter(p => terms.some(t => p.name.toLowerCase().includes(t) || (p.altName||'').toLowerCase().includes(t) || (p.code||'').toLowerCase().includes(t) || (p.subtitle||'').toLowerCase().includes(t)));
+        arr = arr.filter(p => terms.some(t => p.name.toLowerCase().includes(t) || (p.altName||'').toLowerCase().includes(t) || (p.code||'').toLowerCase().includes(t) || fimasNo(p).includes(t) || (p.subtitle||'').toLowerCase().includes(t)));
       } else {
-        arr = arr.filter(p => p.name.toLowerCase().includes(q) || (p.altName||'').toLowerCase().includes(q) || (p.code||'').toLowerCase().includes(q) || (p.desc||'').toLowerCase().includes(q) || (p.subtitle||'').toLowerCase().includes(q) || (p.category||'').toLowerCase().includes(q) || (p.categorySlug||'').toLowerCase().includes(q));
+        arr = arr.filter(p => p.name.toLowerCase().includes(q) || (p.altName||'').toLowerCase().includes(q) || (p.code||'').toLowerCase().includes(q) || fimasNo(p).includes(q.replace(/\s+/g,'')) || (p.desc||'').toLowerCase().includes(q) || (p.subtitle||'').toLowerCase().includes(q) || (p.category||'').toLowerCase().includes(q) || (p.categorySlug||'').toLowerCase().includes(q));
       }
     }
     // TYP NÁPRAVY / TYP BRZDY – položky z podkategorií obchod.fimas.cz (typeIndex)
@@ -2489,6 +2500,7 @@ function DetailPage() {
         <div className="detail-info">
           <h1>{p.name}</h1>
           {p.subtitle && <p style={{fontSize:14,color:'var(--text-muted)',fontFamily:'JetBrains Mono,monospace',margin:'4px 0 8px'}}>{p.subtitle}</p>}
+          {fimasNo(p) && <p className="detail-fno">Číslo produktu: <b>{fimasNo(p)}</b></p>}
           <div className="detail-code" style={{display:'flex',alignItems:'center',gap:8}}>
             <span style={{display:'inline-flex',alignItems:'center',gap:4,padding:'4px 10px',borderRadius:6,fontSize:13,fontWeight:700,
               background:p.stock !== false ? 'var(--green-bg)' : 'var(--orange-bg)',
@@ -2761,7 +2773,7 @@ function CartPage() {
           <div className="cart-item-img">📦</div>
           <div className="cart-item-info">
             <div className="cart-item-name">{item.name}</div>
-            <div className="cart-item-code">{item.code}</div>
+            <div className="cart-item-code">{item.code}{fimasNo(item) ? ' · č. produktu ' + fimasNo(item) : ''}</div>
           </div>
           <div className="qty-row" style={{margin:0}}>
             <button className="qty-btn" onClick={()=>updateCartQty(item.id,item.qty-1)}><Icon name="minus" size={14}/></button>
@@ -2806,6 +2818,7 @@ function buildOrderHTML(orderNum, orderDate, form, cart, subtotal, vatTotal, tot
       <td style="padding:10px;border:1px solid #ddd">
         <strong>${item.name}</strong>
         ${item.code ? '<br><span style="color:#666;font-size:13px">Kód: ' + item.code + '</span>' : ''}
+        ${fimasNo(item) ? '<br><span style="color:#666;font-size:13px">Číslo produktu: ' + fimasNo(item) + '</span>' : ''}
         ${item.subtitle ? '<br><span style="color:#666;font-size:12px">' + item.subtitle + '</span>' : ''}
       </td>
       <td style="padding:10px;border:1px solid #ddd;text-align:center;white-space:nowrap">${item.qty} ks</td>
@@ -2954,7 +2967,7 @@ function CheckoutPage() {
       localStorage.setItem('adr_orders', JSON.stringify(orders));
     } catch {}
     // Uložit do Firestore → admin panel a "Moje objednávky" na všech zařízeních
-    fbSaveDoc('orders', orderNum, { id: orderNum, date: orderDate, items: cart.map(i => ({ id:i.id, code:i.code||'', name:i.name, subtitle:i.subtitle||'', price:i.price, qty:i.qty, url:i.url||'', image:i.image||'' })), form, paymentMethod: form.paymentMethod, subtotal, vatTotal, total, termsAccepted: new Date().toISOString(), termsVersion: LEGAL_VERSION, ...(offerPre ? { offerId: offerPre.offerId } : {}) }, offerPre ? { noUid: true } : null);
+    fbSaveDoc('orders', orderNum, { id: orderNum, date: orderDate, items: cart.map(i => ({ id:i.id, code:i.code||'', fno:fimasNo(i), name:i.name, subtitle:i.subtitle||'', price:i.price, qty:i.qty, url:i.url||'', image:i.image||'' })), form, paymentMethod: form.paymentMethod, subtotal, vatTotal, total, termsAccepted: new Date().toISOString(), termsVersion: LEGAL_VERSION, ...(offerPre ? { offerId: offerPre.offerId } : {}) }, offerPre ? { noUid: true } : null);
     // Objednávka z nabídky (vytváří admin za zákazníka) → nabídku označit jako objednanou
     if (offerPre) {
       const fb = getFb();
@@ -4087,7 +4100,7 @@ function offerTotals(items) {
   const vatTotal = Math.round(subtotal * COMPANY.vatRate);
   return { lines, subtotal, vatTotal, total: subtotal + vatTotal };
 }
-const offerItemFromProduct = (p, qty) => ({ id: p.id, code: p.code || '', name: p.name || '', subtitle: p.subtitle || '', url: p.url || '', image: p.image || '', qty: qty || 1, price: Math.round(Number(p.price) || 0), eshopPrice: Number(p.price) || 0 });
+const offerItemFromProduct = (p, qty) => ({ id: p.id, code: p.code || '', fno: fimasNo(p), name: p.name || '', subtitle: p.subtitle || '', url: p.url || '', image: p.image || '', qty: qty || 1, price: Math.round(Number(p.price) || 0), eshopPrice: Number(p.price) || 0 });
 
 /* Díly k číslu nápravy – stejná logika jako „Identifikace nápravy“ (TYP NÁPRAVY + TYP BRZDY + počet otvorů z P.C.D.) */
 function axlePartsFor(input, products) {
@@ -4160,7 +4173,7 @@ function buildOfferHTML(o, opts) {
   const rows = (o.items || []).map((i, n) => `<tr>
     <td style="${td};color:#64748b">${n + 1}</td>
     ${withImg ? `<td style="${td};width:60px;padding-right:4px">${imgSrc(i.image) ? `<img src="${offEsc(imgSrc(i.image))}" alt="" width="52" height="52" style="width:52px;height:52px;object-fit:contain;border:1px solid #e2e8f0;border-radius:6px;background:#fff;display:block">` : ''}</td>` : ''}
-    <td style="${td};font-family:monospace;font-size:12px">${offEsc(i.code)}</td>
+    <td style="${td};font-family:monospace;font-size:12px">${offEsc(i.code)}${fimasNo(i) ? `<br><span style="color:#64748b;font-size:11px">${offEsc(fimasNo(i))}</span>` : ''}</td>
     <td style="${td}"><strong>${offEsc(i.name)}</strong>${i.subtitle ? `<br><span style="font-size:11px;color:#64748b">${offEsc(i.subtitle)}</span>` : ''}</td>
     <td style="${td};text-align:right;white-space:nowrap">${fmt(Number(i.qty) || 0)} ks</td>
     <td style="${td};text-align:right;white-space:nowrap">${fmtPrice(Math.round(Number(i.price) || 0))}</td>
@@ -4195,7 +4208,7 @@ function buildOfferHTML(o, opts) {
     </div>` : ''}
   </div>
   <table style="width:100%;border-collapse:collapse;font-size:13px">
-    <thead><tr><th style="${th}">#</th>${withImg ? `<th style="${th}">Foto</th>` : ''}<th style="${th}">Kód</th><th style="${th}">Název</th><th style="${th};text-align:right">Množství</th><th style="${th};text-align:right">Cena/ks bez DPH</th><th style="${th};text-align:right">Cena/ks s DPH</th><th style="${th};text-align:right">Celkem bez DPH</th></tr></thead>
+    <thead><tr><th style="${th}">#</th>${withImg ? `<th style="${th}">Foto</th>` : ''}<th style="${th}">Kód / č. produktu</th><th style="${th}">Název</th><th style="${th};text-align:right">Množství</th><th style="${th};text-align:right">Cena/ks bez DPH</th><th style="${th};text-align:right">Cena/ks s DPH</th><th style="${th};text-align:right">Celkem bez DPH</th></tr></thead>
     <tbody>${rows}</tbody>
   </table>
   <table style="margin:12px 0 0 auto;border-collapse:collapse;font-size:14px;min-width:300px">
@@ -4342,7 +4355,7 @@ function OfferEditor({ initial, existingIds, users, onClose }) {
 
   const docData = (extra) => {
     const tt = offerTotals(o.items);
-    const items = o.items.map(i => ({ id: i.id, code: i.code || '', name: i.name || '', subtitle: i.subtitle || '', url: i.url || '', image: i.image || '', qty: offInt(i.qty), price: Math.max(0, Math.round(Number(i.price) || 0)), custom: !!i.custom, eshopPrice: i.eshopPrice || 0 }));
+    const items = o.items.map(i => ({ id: i.id, code: i.code || '', fno: i.fno || fimasNo(i), name: i.name || '', subtitle: i.subtitle || '', url: i.url || '', image: i.image || '', qty: offInt(i.qty), price: Math.max(0, Math.round(Number(i.price) || 0)), custom: !!i.custom, eshopPrice: i.eshopPrice || 0 }));
     return JSON.parse(JSON.stringify({ id: o.number, number: o.number, date: o.date, status: o.status || 'draft', customer: o.customer, axle: String(o.axle || '').trim().toUpperCase(), notes: o.notes || '', items,
       subtotal: tt.subtotal, vatTotal: tt.vatTotal, total: tt.total, sentAt: o.sentAt || '', sentTo: o.sentTo || '', orderId: o.orderId || '', ...(extra || {}) }));
   };
@@ -5179,7 +5192,7 @@ function App() {
     setCart(prev => {
       const existing = prev.find(i => i.id === product.id);
       if(existing) return prev.map(i => i.id === product.id ? {...i, qty: i.qty + qty} : i);
-      return [...prev, { id:product.id, code:product.code, name:product.name, subtitle:product.subtitle||'', price:product.price, image:product.image||'', url:product.url||'', qty }];
+      return [...prev, { id:product.id, code:product.code, fno:fimasNo(product), name:product.name, subtitle:product.subtitle||'', price:product.price, image:product.image||'', url:product.url||'', qty }];
     });
   }, []);
 

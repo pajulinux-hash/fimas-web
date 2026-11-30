@@ -287,7 +287,13 @@ def parse_product(dn, url, h):
         params.append([html.unescape(re.sub(r'<[^>]+>', '', k)).strip(), html.unescape(re.sub(r'<[^>]+>', '', v)).strip()])
     return {'dn': dn, 'url': url, 'name': name, 'stock': stock, 'price': price, 'image': main,
             'imageBig': absu(big.group(1)) if big else '', 'gallery': imgs, 'desc': desc, 'params': params,
-            'related': parse_related(h, dn)}
+            'related': parse_related(h, dn), 'number': parse_number(h)}
+
+
+def parse_number(h):
+    """Číslo produktu z číselníku FIMAS (řádek „Číslo produktu:“ v detailu; skrytý input name="number")."""
+    m = re.search(r'<input[^>]+name="number"[^>]+value="([^"]*)"', h) or re.search(r'Číslo produktu:\s*</td>\s*<td[^>]*>\s*<span[^>]*>\s*([^<]+?)\s*<', h)
+    return html.unescape(m.group(1)).strip() if m else ''
 
 
 def parse_related(h, dn):
