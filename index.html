@@ -170,6 +170,19 @@ nav .btn{padding:.55em 1.1em;color:var(--ink)!important}
 .logos img{max-height:96px;max-width:100%;width:auto;object-fit:contain}
 @media(max-width:600px){.logos{grid-template-columns:repeat(3,1fr);gap:10px}.logos div{height:90px;padding:8px}.logos img{max-height:64px}}
 
+
+/* PF 2027 */
+.pf{position:relative;color:#fff;padding:70px 0 200px;background:#2b6cb0 url("img/pf2027.webp") center top/cover no-repeat}
+.pf::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,40,90,.35) 0%,rgba(10,40,90,.1) 55%,rgba(255,255,255,0) 75%)}
+.pf .wrap{position:relative;text-align:center}
+.pf .card-pf{max-width:820px;margin:0 auto;padding:2rem 2rem 1.8rem;border-radius:14px;background:rgba(10,45,100,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.pf .kicker{color:var(--accent);text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.pf h2{font-size:clamp(2.6rem,7vw,4.6rem);text-shadow:0 2px 14px rgba(0,0,0,.35);margin-bottom:.3em}
+.pf p{font-size:clamp(1.05rem,2.2vw,1.3rem);max-width:760px;margin:0 auto;line-height:1.55;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.pf .sig{margin-top:1.2rem;font-family:var(--head);font-size:1.35rem;letter-spacing:.05em;text-transform:uppercase}
+.pf small{position:absolute;right:14px;bottom:10px;color:rgba(40,60,80,.7);font-size:.75rem;text-shadow:none}
+@media(max-width:700px){.pf{padding:40px 0 140px;background-image:url("img/pf2027-m.webp")}.pf .card-pf{padding:1.4rem 1.1rem}}
+
 /* FAQ */
 details{border-bottom:1px solid var(--line);padding:1.1rem 0}
 summary{cursor:pointer;font-weight:600;font-size:1.05rem;list-style:none;display:flex;justify-content:space-between;gap:1rem}
@@ -259,6 +272,19 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
       <div><b>24 h</b><span>doručení po ČR</span></div>
     </div>
   </div>
+</section>
+
+<!-- PF 2027: sekce se po datu v data-until skryje sama (nebo ji smažte) -->
+<section class="pf" id="pf" data-until="2027-01-31">
+  <div class="wrap">
+    <div class="card-pf">
+    <span class="kicker">PF 2027</span>
+    <h2>Šťastný nový rok</h2>
+    <p>Děkujeme za důvěru a spolupráci v uplynulém roce. Do nového roku 2027 vám přejeme pevné zdraví, osobní spokojenost a mnoho obchodních úspěchů.</p>
+    <div class="sig">Pavel Juráček · FIMAS s.r.o.</div>
+    </div>
+  </div>
+  <small>Foto: Pavel Juráček</small>
 </section>
 
 <section id="o-nas">
@@ -471,6 +497,8 @@ footer a{text-decoration:none}footer a:hover{color:#fff}
 
 <script>
 document.getElementById('y').textContent=new Date().getFullYear();
+// PF sekce zmizí den po datu v data-until
+(function(){var p=document.getElementById('pf');if(p&&p.dataset.until&&new Date()>new Date(p.dataset.until+'T23:59:59'))p.remove();})();
 // oznámení ze souboru oznameni.txt
 fetch('oznameni.txt?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
   var od=null,doo=null,txt=[];
