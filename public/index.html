@@ -78,6 +78,8 @@
     .nav-item.active { color:var(--gold); border-bottom-color:var(--gold); }
 
     /* ===== HERO ===== */
+    .hero-video-section { position:relative; width:100%; aspect-ratio:16/9; max-height:80vh; min-height:200px; overflow:hidden; background:#0d1420; }
+    .hero-video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
     .hero { background:linear-gradient(165deg,#0c1428 0%,#15284d 50%,#1a3368 100%); padding:48px 16px; text-align:center; position:relative; overflow:hidden; }
     .hero::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 50% 30%,rgba(37,99,235,0.15),transparent 60%); }
     .hero-content { position:relative; z-index:2; max-width:800px; margin:0 auto; }
@@ -1597,6 +1599,26 @@ function Header() {
 }
 
 /* ===================== HERO ===================== */
+/* Úvodní video (logo ADRparts.cz) – soubory v /video/ (mp4 + webm + poster) */
+function HeroVideo() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const v = ref.current; if (!v) return;
+    v.muted = true; // React atribut muted nenastaví spolehlivě → bez něj prohlížeč autoplay zablokuje
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { v.removeAttribute('autoplay'); v.pause(); return; }
+    const p = v.play(); if (p && p.catch) p.catch(() => {});
+  }, []);
+  return (
+    <section className="hero-video-section" aria-label="ADRparts.cz">
+      <video ref={ref} className="hero-video" autoPlay muted loop playsInline preload="auto" poster="/video/adrparts-hero-poster.jpg" aria-hidden="true">
+        <source src="/video/adrparts-hero.webm" type="video/webm"/>
+        <source src="/video/adrparts-hero.mp4" type="video/mp4"/>
+      </video>
+    </section>
+  );
+}
+
 function Hero() {
   const { setPage, setSearch, setFilterCategory, setFilterSubcategory } = useApp();
   const [q, setQ] = useState('');
@@ -5264,7 +5286,7 @@ function App() {
 
   const renderPage = () => {
     switch(page) {
-      case 'home': return <><Hero/><AxleIdentification/><CategoryGrid/></>;
+      case 'home': return <><HeroVideo/><Hero/><AxleIdentification/><CategoryGrid/></>;
       case 'catalog': return <CatalogPage/>;
       case 'axle-id': return <AxleIdentification/>;
       case 'detail': return <DetailPage/>;
@@ -5281,7 +5303,7 @@ function App() {
       case 'withdrawal': return <WithdrawalPage/>;
       case 'contact': return <ContactPage/>;
       case 'admin': return <AdminPage/>;
-      default: return <><Hero/><AxleIdentification/><CategoryGrid/></>;
+      default: return <><HeroVideo/><Hero/><AxleIdentification/><CategoryGrid/></>;
     }
   };
 

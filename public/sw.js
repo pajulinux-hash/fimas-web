@@ -2,7 +2,7 @@
 // Nahrazuje starý katalog (cache 'adr-catalog-v1', cache-first): při aktivaci smaže všechny staré
 // mezipaměti, stránky (HTML) a data.json načítá vždy ze sítě, obrázky a statické soubory
 // z mezipaměti s aktualizací na pozadí. Cizí domény (Firebase, Tawk.to, CDN) neobsluhuje.
-const CACHE_NAME = 'adr-eshop-v2';
+const CACHE_NAME = 'adr-eshop-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -19,6 +19,8 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  // video (a jiné požadavky s Range) nechat na prohlížeči – cache neumí částečné odpovědi 206
+  if (url.pathname.startsWith('/video/') || req.headers.has('range')) return;
 
   const isPage = req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html');
   if (isPage || url.pathname.endsWith('.json') || url.pathname.endsWith('sw.js')) {
