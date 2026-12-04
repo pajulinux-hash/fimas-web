@@ -1,0 +1,85 @@
+rules_version = '2';
+// Pravidla Firestore pro agrifim.cz (vychází z adrparts.cz, navíc zákaznické ceny a nabídky pro zákazníky)
+// Vložit do: Firebase Console → Firestore Database → Rules → Publish
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Administrátor: jediné místo, kde je admin e-mail v pravidlech
+    // (stejnou adresu musí mít ADMIN_EMAILS v index.html a v e-mailové funkci)
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in ['pajulinux@gmail.com'];
+    }
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Profil zákazníka: zákazník mění jen kontaktní údaje, NIKDY cenovou skupinu ani slevy
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if (isOwner(uid)
+                                && request.resource.data.size() < 40
+                                && !request.resource.data.keys().hasAny(['priceGroup', 'discount', 'approved', 'role']))
+                            || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // Cenové skupiny (dealer, velkoodběratel…): číst může přihlášený zákazník, měnit jen admin
+    match /priceGroups/{id} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin();
+    }
+
+    // Fixní ceny konkrétního zákazníka: customerPrices/{uid}/items/{productId}
+    // { price, validFrom, validTo, offerId?, updatedAt, updatedBy }
+    match /customerPrices/{uid}/items/{productId} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Historie změn cen: zapisuje jen admin, nikdo ji nemaže
+    match /priceHistory/{id} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // Nabídky: vytváří a upravuje admin; zákazník čte své (pole customerUid)
+    // a smí jen změnit stav na „přijatá“ nebo „odmítnutá“
+    match /offers/{id} {
+      allow read: if isAdmin() || (request.auth != null && resource.data.customerUid == request.auth.uid);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+                    || (request.auth != null
+                        && resource.data.customerUid == request.auth.uid
+                        && resource.data.status == 'odeslana'
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'respondedAt'])
+                        && request.resource.data.status in ['prijata', 'odmitnuta']);
+    }
+
+    // Objednávky: ceny přepočítává Cloud Function podle ceníku a zákaznických cen,
+    // proto je zapisuje jen server (Admin SDK pravidla obchází); zákazník čte své
+    match /orders/{orderId} {
+      allow read: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow create: if false;
+      allow update, delete: if isAdmin();
+    }
+
+    // Odstoupení od smlouvy: odeslat může kdokoli, číst jen admin
+    match /withdrawals/{id} {
+      allow create: if request.resource.data.keys().hasAll(['orderNumber', 'email', 'items']);
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Nastavení webu (oznámení): číst každý, měnit admin
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Vše ostatní zakázáno
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

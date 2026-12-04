@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AGRIFIM – díly na zpracování půdy | FIMAS s.r.o.</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#23262b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,700;0,800;1,800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE occasion: e-shop pro zemědělce, sebevědomý a pracovní
+   IDEA podzimní orba za soumraku: brázdy, převrácená skýva, ocel radlice
+   PICTURE animované pole v protisvětle, oranžový oblouk skývy, logo a slogan
+   COLOUR grafit #23262b, oranž radlice #ec7a1c, tmavá zelená #17402a jako druhá plocha, svěží zelená #1f8a43 jen jako proužek
+   TYPE Montserrat 800 kurzíva (písmo loga) + Inter
+   LAYOUT tmavá lišta, banner přes celou šířku, kategorie v mřížce, pásy grafit/oranž; na mobilu jeden sloupec */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16181b);--ink:light-dark(#1d2025,#eceae6);--soft:light-dark(#5b6068,#a7abb1);--card:light-dark(#f4f3f0,#202328);--line:light-dark(#e2e0dc,#2e3238);--or:#ec7a1c;--or2:light-dark(#c95e0c,#f39a4a);--gr:#1f8a43;--gf:#23262b;--dg:#17402a;--dg2:#21553a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Montserrat,"Arial Black",sans-serif;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,3.6vw,44px);font-weight:800;font-style:italic}
+h3{font-size:19px;font-weight:700}
+a{color:inherit}
+img{max-width:100%}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* lišta */
+header{background:var(--gf);color:#fff;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--or);box-shadow:0 3px 0 var(--dg)}
+.bar{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);max-width:1340px;margin:0 auto}
+.bar>a:first-child img{height:44px;width:auto;display:block}
+nav{display:flex;flex-wrap:wrap;gap:4px 18px;font:600 14px Montserrat,sans-serif;flex:1}
+nav a{text-decoration:none;padding:10px 0;border-bottom:2px solid transparent}
+nav a:hover,nav a[aria-current]{border-color:var(--or);color:#ffd2a6}
+.cart{display:flex;align-items:center;gap:8px;font:600 14px Montserrat,sans-serif;text-decoration:none;padding:10px 14px;border:1px solid #4a4f57;border-radius:6px;white-space:nowrap}
+.cart b{background:var(--or);color:#1a1a1a;border-radius:10px;padding:0 7px;font-size:12px}
+/* banner */
+.hero{position:relative;background:#0c0d0f;margin-top:3px}
+.hero video{display:block;width:100%;height:auto;aspect-ratio:1280/584;max-height:78svh;object-fit:cover;background:#0c0d0f url(hero.jpg) center/cover}
+.findband{background:linear-gradient(90deg,var(--dg),var(--dg2));padding:18px max(5vw,16px);border-bottom:4px solid var(--or)}
+.find{margin:0 auto;max-width:900px;display:flex;align-items:center;gap:10px}
+.find strong{color:#fff;font:700 16px Montserrat,sans-serif;white-space:nowrap;margin-right:6px}
+.find input{flex:1;font:16px Inter,sans-serif;padding:12px 14px;border-radius:6px;border:1px solid #50555d;background:#fff;color:#1d2025;min-height:48px}
+.btn{font:700 15px Montserrat,sans-serif;background:var(--or);color:#191a1c;border:0;border-radius:6px;padding:0 22px;min-height:48px;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center}
+.btn:hover{background:#ff9238}
+.btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ffb062;outline-offset:2px}
+.replay{position:absolute;bottom:14px;right:14px;font:600 13px Montserrat,sans-serif;color:#fff;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:8px 14px;cursor:pointer;min-height:36px}
+/* kategorie */
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 32px;margin-bottom:28px}
+.head p{margin:0;color:var(--soft);max-width:52ch}
+.cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.cat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;display:grid;grid-template-columns:96px minmax(0,1fr);gap:18px;align-items:center;text-decoration:none;transition:border-color .2s,transform .2s}
+.cat:hover{border-color:var(--or);transform:translateY(-2px)}
+.cat svg{width:96px;height:96px}
+.cat p{margin:6px 0 0;color:var(--soft);font-size:15px;line-height:1.45}
+.cat span{display:block;margin-top:8px;font:600 13px Montserrat,sans-serif;color:var(--or2)}
+/* výběr podle stroje */
+.dark{background:var(--dg);color:#eceae6}
+.dark .head p{color:#c2d3c8}
+.pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:12px;align-items:end}
+.pick label{display:block;font:600 14px Montserrat,sans-serif;margin-bottom:6px;color:#d8d6d2}
+.pick select{width:100%;font:16px Inter,sans-serif;min-height:48px;border-radius:6px;border:1px solid #4f7a60;background:#10301f;color:#fff;padding:0 12px}
+.res{margin-top:22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.part{background:#10301f;border-radius:8px;padding:14px 16px;border-left:4px solid var(--or)}
+.part b{display:block;font:700 15px Montserrat,sans-serif}
+.part small{display:block;color:#b3c7ba;font-size:13px;margin-top:4px}
+.part .pr{margin-top:10px;font:700 17px Montserrat,sans-serif;color:#ffb062;white-space:nowrap}
+.note{font-size:13px;color:var(--soft);margin-top:14px}
+.dark .note{color:#a3bcab}
+/* proč */
+.why{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:28px}
+.why div{border-top:3px solid var(--dg2);padding-top:14px}
+.why p{margin:8px 0 0;color:var(--soft)}
+/* FIMAS */
+.orange{background:var(--or);color:#1a1a1a}
+.fim{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center}
+.fim p{margin:14px 0 0;max-width:60ch;font-size:17px}
+.fim .btn{background:#1d2025;color:#fff;margin-top:22px}
+.fim .btn:hover{background:#000}
+.fimlogo{display:block;width:100%;max-width:440px;height:auto;margin-inline:auto;filter:drop-shadow(0 10px 18px rgba(60,25,0,.35))}
+.furrow{height:160px;border-radius:10px;background:repeating-linear-gradient(100deg,#d0620f 0 18px,#f29a45 18px 22px,#e2700f 22px 34px,#17402a 34px 40px)}
+footer{background:#0f1a14;color:#c9cfc9;font-size:15px}
+.foot{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:32px}
+.foot img{height:56px;width:auto}
+.foot h3{color:#fff;font-size:15px;margin-bottom:10px}
+.foot ul{list-style:none;margin:0;padding:0;line-height:2}
+.foot a{text-decoration:none}.foot a:hover{color:#ffb062}
+.copy p{margin:0}.copy{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 32px;border-top:1px solid #24382c;margin-top:36px;padding-top:18px;font-size:13px;color:#8d9096}
+@media(max-width:1000px){nav{display:none}.bar{justify-content:space-between}.cats{grid-template-columns:repeat(2,minmax(0,1fr))}.why{grid-template-columns:repeat(2,minmax(0,1fr))}.res{grid-template-columns:repeat(2,minmax(0,1fr))}.pick{grid-template-columns:repeat(3,minmax(0,1fr))}.pick .btn{grid-column:1/-1;justify-content:center}.foot{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.bar>a:first-child img{height:34px}.find{flex-wrap:wrap}.find strong{width:100%}.find input{flex:1 1 100%}.find .btn{flex:1;justify-content:center}.cats,.why,.fim,.pick,.foot{grid-template-columns:minmax(0,1fr)}.cat{grid-template-columns:72px minmax(0,1fr)}.cat svg{width:72px;height:72px}.fimlogo{display:block;width:100%;max-width:440px;height:auto;margin-inline:auto;filter:drop-shadow(0 10px 18px rgba(60,25,0,.35))}
+.fimlogo{max-width:300px}}
+@media(prefers-reduced-motion:reduce){.cat{transition:none}}
+.why h3{color:light-dark(var(--dg),#7fc79a)}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a href="#top" aria-label="AGRIFIM – úvod"><img src="logo-light.png" alt="AGRIFIM – díly na zpracování půdy" width="1400" height="358"></a>
+    <nav aria-label="Hlavní menu">
+      <a href="#top" aria-current="page">Domů</a><a href="#sortiment">Sortiment</a><a href="#stroj">Díly podle stroje</a><a href="#proc">Jak nakupovat</a><a href="#fimas">O nás</a><a href="#kontakt">Kontakt</a>
+    </nav>
+    <a class="cart" href="#kontakt">Košík <b>0</b></a>
+  </div>
+</header>
+
+<main id="top">
+<section class="hero" aria-label="Úvodní banner">
+  <h1 class="sr">AGRIFIM – díly na zpracování půdy. Nejen pro váš pluh.</h1>
+  <video id="hv" src="video/hero.mp4" poster="video/hero.jpg" autoplay muted loop playsinline aria-hidden="true"></video>
+  <button class="replay" id="replay" type="button">Pozastavit</button>
+</section>
+<div class="findband">
+  <form class="find" id="find" role="search">
+    <strong>Najít díl</strong>
+    <label class="sr" for="q">Hledat díl</label>
+    <input id="q" type="search" placeholder="OEM číslo, název dílu nebo stroj">
+    <button class="btn" type="submit">Hledat</button>
+  </form>
+</div>
+
+<section class="band" id="sortiment">
+  <div class="wrap">
+    <div class="head">
+      <h2>Díly na pluhy, podmítače i kypřiče</h2>
+      <p>Opotřebitelné a náhradní díly pro celou technologii zpracování půdy, od orby po předseťovou přípravu.</p>
+    </div>
+    <div class="cats" id="cats"></div>
+    <p class="note">Ukázkové členění sortimentu. Kategorie a texty upravíme podle skutečné nabídky.</p>
+  </div>
+</section>
+
+<section class="band dark" id="stroj">
+  <div class="wrap">
+    <div class="head">
+      <h2>Najděte díl podle svého stroje</h2>
+      <p>Vyberte značku, typ stroje a skupinu dílů. Zobrazí se jen díly, které na váš stroj pasují.</p>
+    </div>
+    <form class="pick" id="pick">
+      <div><label for="brand">Značka</label><select id="brand"></select></div>
+      <div><label for="type">Typ stroje</label><select id="type"><option>Pluh</option><option>Diskový podmítač</option><option>Radličkový kypřič</option><option>Kompaktor</option></select></div>
+      <div><label for="grp">Skupina dílů</label><select id="grp"><option>Radlice a hroty</option><option>Odhrnovačky</option><option>Plazy a patky</option><option>Spojovací materiál</option></select></div>
+      <button class="btn" type="submit">Zobrazit díly</button>
+    </form>
+    <div class="res" id="res"></div>
+    <p class="note">Náhled funkce s ukázkovými položkami a cenami. Skutečná data doplníme ze sortimentu.</p>
+  </div>
+</section>
+
+<section class="band" id="proc">
+  <div class="wrap">
+    <div class="head"><h2>Jak u nás nakoupíte</h2></div>
+    <div class="why">
+      <div><h3>Podle OEM čísla</h3><p>Zadejte číslo z katalogu výrobce stroje a najdete odpovídající díl.</p></div>
+      <div><h3>Podle stroje</h3><p>Nevíte číslo? Vyberte značku a typ, zbytek dohledáme za vás.</p></div>
+      <div><h3>Poradíme</h3><p>Pošlete fotku opotřebeného dílu a pomůžeme s výběrem.</p></div>
+      <div><h3>Pro firmy i farmy</h3><p>Nákup na fakturu a individuální ceny pro stálé odběratele.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="band orange" id="fimas">
+  <div class="wrap fim">
+    <div>
+      <h2>AGRIFIM patří do skupiny FIMAS</h2>
+      <p>Nový segment firmy FIMAS s.r.o. zaměřený na díly pro zpracování půdy. Sortiment právě připravujeme, první položky přibudou brzy.</p>
+      <a class="btn" href="#kontakt">Chci vědět o spuštění</a>
+    </div>
+    <img class="fimlogo" src="fimas.png" alt="FIMAS s.r.o." width="900" height="403">
+  </div>
+</section>
+</main>
+
+<footer class="band" id="kontakt">
+  <div class="wrap">
+    <div class="foot">
+      <div><img src="logo-light.png" alt="AGRIFIM" width="1400" height="358"><p>Díly na zpracování půdy.<br>Nejen pro váš pluh.</p></div>
+      <div><h3>Sortiment</h3><ul><li><a href="#sortiment">Pluhy</a></li><li><a href="#sortiment">Podmítače</a></li><li><a href="#sortiment">Kypřiče</a></li><li><a href="#sortiment">Spojovací materiál</a></li></ul></div>
+      <div><h3>Nákup</h3><ul><li><a href="#proc">Jak nakupovat</a></li><li><a href="#kontakt">Doprava a platba</a></li><li><a href="#kontakt">Obchodní podmínky</a></li></ul></div>
+      <div><h3>Kontakt</h3><ul><li>info@agrifim.cz</li><li>agrifim.cz</li><li>Telefon a adresu doplníme</li></ul></div>
+    </div>
+    <div class="copy"><p>© 2026 AGRIFIM, skupina FIMAS s.r.o. Kontaktní e-mail je ukázkový.</p><p>Autor: Pavel Juráček<br>Verze webu 1.023.AF001</p></div>
+  </div>
+</footer>
+
+<script>
+{
+  const ic = {
+    share: '<path d="M12 70 L70 22 L86 30 L40 78 Z" fill="#ec7a1c"/><path d="M40 78 L86 30 L88 46 L52 82 Z" fill="#a9481a"/><path d="M14 70 L68 25" stroke="#ffd2a6" stroke-width="3"/><circle cx="58" cy="44" r="3" fill="#23262b"/><circle cx="48" cy="54" r="3" fill="#23262b"/>',
+    mold: '<path d="M14 78 C30 30 60 16 86 18 C76 30 72 52 66 82 Z" fill="#3d424a"/><path d="M14 78 C30 30 60 16 86 18" stroke="#ec7a1c" stroke-width="6" fill="none"/><path d="M20 80 C34 46 54 34 70 30" stroke="#8a9099" stroke-width="2" fill="none"/>',
+    disc: '<ellipse cx="50" cy="50" rx="36" ry="38" fill="#ec7a1c"/><ellipse cx="54" cy="50" rx="28" ry="30" fill="#c95e0c"/><circle cx="56" cy="50" r="9" fill="#23262b"/>' + Array.from({length:12},(_, i)=>{const a=i/12*6.283;return `<circle cx="${50+Math.cos(a)*37}" cy="${50+Math.sin(a)*39}" r="4" fill="var(--card)"/>`}).join(''),
+    tine: '<path d="M30 12 H44 V60 C44 74 54 82 70 84 L60 90 C40 88 30 76 30 60 Z" fill="#3d424a"/><path d="M58 76 L78 84 L62 94 Z" fill="#ec7a1c"/>',
+    point: '<path d="M14 62 L74 34 L90 40 L34 76 Z" fill="#ec7a1c"/><path d="M34 76 L90 40 L84 52 L40 82 Z" fill="#a9481a"/><rect x="40" y="52" width="8" height="5" transform="rotate(-25 44 54)" fill="#23262b"/>',
+    bolt: '<path d="M30 20 H58 L64 30 H24 Z" fill="#3d424a"/><rect x="38" y="30" width="12" height="54" fill="#8a9099"/>' + Array.from({length:8},(_, i)=>`<path d="M38 ${36+i*6} L50 ${39+i*6}" stroke="#3d424a" stroke-width="2"/>`).join('') + '<rect x="60" y="56" width="22" height="16" rx="2" fill="#ec7a1c"/><circle cx="71" cy="64" r="5" fill="var(--card)"/>'
+  };
+  const cats = [
+    ['share', 'Radlice', 'Radlice pro orebná tělesa, standardní i s návarem.'],
+    ['mold', 'Odhrnovačky a lišty', 'Celé odhrnovačky, náběhové a výměnné lišty.'],
+    ['point', 'Hroty a dláta', 'Výměnné hroty radlic a dláta do těžkých půd.'],
+    ['disc', 'Disky podmítačů', 'Hladké a ozubené disky různých průměrů.'],
+    ['tine', 'Radličky kypřičů', 'Radličky, šípové radlice a pružné slupice.'],
+    ['bolt', 'Spojovací materiál', 'Radličné šrouby, matice a pojistné kolíky.']
+  ];
+  document.getElementById('cats').innerHTML = cats.map(([k, t, d]) => `<a class="cat" href="#stroj"><svg viewBox="0 0 100 100" aria-hidden="true">${ic[k]}</svg><div><h3>${t}</h3><p>${d}</p><span>Připravujeme</span></div></a>`).join('');
+
+  const brands = ['Lemken', 'Kverneland', 'Pöttinger', 'Kuhn', 'Amazone', 'Horsch', 'Väderstad', 'Vogel & Noot'];
+  document.getElementById('brand').innerHTML = brands.map(b => `<option>${b}</option>`).join('');
+  const sample = {
+    'Radlice a hroty': [['Radlice 16"', 'náhrada OEM', 1290], ['Radlice s návarem', 'vyšší životnost', 1690], ['Hrot radlice', 'výměnný', 420], ['Dláto', 'do těžkých půd', 560]],
+    'Odhrnovačky': [['Odhrnovačka celá', 'pravá / levá', 6890], ['Náběhová lišta', 'výměnná', 980], ['Výměnný pás', 'střední díl', 1450], ['Prodloužení', 'zadní díl', 1180]],
+    'Plazy a patky': [['Plaz', 'standard', 640], ['Patka plazu', 'výměnná', 380], ['Plaz zesílený', 'pro kamenité půdy', 820], ['Držák plazu', 'svařenec', 1350]],
+    'Spojovací materiál': [['Radličný šroub M12', 'balení 25 ks', 290], ['Radličný šroub M14', 'balení 25 ks', 340], ['Samojistná matice', 'balení 50 ks', 210], ['Střižný šroub', 'pojistka tělesa', 45]]
+  };
+  const fmt = n => n.toLocaleString('cs-CZ') + ' Kč';
+  const show = () => {
+    const b = document.getElementById('brand').value, g = document.getElementById('grp').value;
+    document.getElementById('res').innerHTML = sample[g].map(([n, d, p]) => `<div class="part"><b>${n}</b><small>${b} · ${d}</small><div class="pr">${fmt(p)}</div></div>`).join('');
+  };
+  document.getElementById('pick').addEventListener('submit', e => { e.preventDefault(); show(); });
+  document.getElementById('grp').addEventListener('change', show);
+  document.getElementById('brand').addEventListener('change', show);
+  show();
+  document.getElementById('find').addEventListener('submit', e => { e.preventDefault(); document.getElementById('stroj').scrollIntoView({ behavior: 'smooth' }); });
+
+  const hv = document.getElementById('hv'), rb = document.getElementById('replay');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { hv.removeAttribute('autoplay'); hv.pause(); rb.textContent = 'Přehrát'; }
+  rb.addEventListener('click', () => { if (hv.paused) { hv.play().catch(() => {}); rb.textContent = 'Pozastavit'; } else { hv.pause(); rb.textContent = 'Přehrát'; } });
+}
+</script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));</script>
+</body>
+</html>

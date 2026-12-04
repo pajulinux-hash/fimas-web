@@ -1,0 +1,37 @@
+# agrifim.cz – web AGRIFIM (větev agrifim-eshop)
+
+Díly na zpracování půdy, FIMAS s.r.o. Stavěno stejně jako adrparts.cz (větev `adrparts-eshop`):
+Cloudflare DNS → Firebase Hosting, Firestore, Firebase Auth, e-maily přes Cloud Function.
+Návrh funkcí (admin, nabídky, fixní ceny zákazníků): https://claude.ai/artifact/AYFDW7CYHpkzAr3raNcbqu
+
+Stav: **kostra**. Úvodní stránka s bannerem, patičkou FIMAS a tiráží; e-shop, účty a admin se doplňují.
+
+- `public/index.html` – web (zatím statická úvodní stránka)
+- `public/sw.js`, `public/manifest.json` – PWA (při změně chování zvednout `CACHE_NAME`)
+- `public/video/` – banner (service worker ho neukládá, kvůli iPhonu)
+- `deploy_hosting.py` – nasazení přes Firebase Hosting REST API, umí i první nasazení
+- `firestore.rules` – pravidla databáze včetně `customerPrices`, `priceGroups`, `priceHistory` a nabídek pro zákazníky
+
+## Jednorázové založení (dělá Pavel ve svých účtech)
+
+1. Cloudflare → Add a domain → `agrifim.cz` (Free). Ve Wedosu přepnout nameservery na ty od Cloudflare.
+2. Firebase Console → nový projekt `agrifim` (region europe-west1) → Hosting → Get started.
+3. Firestore Database → vytvořit (europe-west1) → Rules → vložit `firestore.rules` → Publish.
+4. Authentication → Email/Password zapnout → Settings → Authorized domains → přidat `agrifim.cz` a `www.agrifim.cz`.
+5. Hosting → Add custom domain → `agrifim.cz`; záznamy A a TXT, které Firebase ukáže, zadat v Cloudflare jako **Proxied**, SSL/TLS **Full**.
+
+## Nasazení (Google Cloud Shell, projekt agrifim)
+
+```
+git clone -b agrifim-eshop --depth 1 https://github.com/pajulinux-hash/fimas-web.git agrifim-deploy
+cd agrifim-deploy && python3 deploy_hosting.py --dry-run   # jen ukáže změny
+python3 deploy_hosting.py
+```
+
+Jiný projekt nebo site: `AGRIFIM_PROJECT=... AGRIFIM_SITE=... python3 deploy_hosting.py`.
+Po nasazení, když se změna neukáže: Cloudflare → Caching → Purge Everything.
+
+## Zásady
+
+- Hesla a klíče nikdy do repozitáře ani do chatu, jen do Secret Manageru.
+- Zákaznické ceny jen v kolekcích, kam zapisuje admin; cenu objednávky počítá server, ne prohlížeč.

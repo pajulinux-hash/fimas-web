@@ -1,0 +1,14 @@
+{
+  "name": "AGRIFIM – díly na zpracování půdy | FIMAS s.r.o.",
+  "short_name": "AGRIFIM",
+  "description": "Náhradní díly na zpracování půdy: pluhy, podmítače, kypřiče – FIMAS s.r.o.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#23262b",
+  "theme_color": "#23262b",
+  "lang": "cs",
+  "icons": [
+    { "src": "logo-light.png", "sizes": "1400x358", "type": "image/png" }
+  ]
+}
