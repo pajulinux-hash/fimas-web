@@ -41,6 +41,7 @@
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected="true" data-t="prehled" type="button">Přehled</button>
       <button role="tab" aria-selected="false" data-t="zakaznici" type="button">Zákazníci <span class="badge wait" id="cntWait" hidden></span></button>
+      <button role="tab" aria-selected="false" data-t="produkty" type="button">Produkty a ceníky</button>
     </div>
 
     <!-- Přehled -->
@@ -59,6 +60,9 @@
         </div>
       </div>
     </div>
+
+    <!-- Produkty -->
+    <div id="t-produkty" hidden></div>
 
     <!-- Zákazníci -->
     <div id="t-zakaznici" hidden>
@@ -120,8 +124,11 @@ $('fLogin').addEventListener('submit', async e => {
 
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
-  $('t-prehled').hidden = b.dataset.t !== 'prehled';
-  $('t-zakaznici').hidden = b.dataset.t !== 'zakaznici';
+  for (const t of ['prehled', 'zakaznici', 'produkty']) $('t-' + t).hidden = b.dataset.t !== t;
+  if (b.dataset.t === 'produkty' && !$('t-produkty').dataset.ok) {
+    $('t-produkty').dataset.ok = 1;
+    import('./js/produkty-admin.js').then(m => m.initProdukty($('t-produkty'))).catch(err => { $('t-produkty').innerHTML = `<p class="msg err">${esc(chyba(err))}</p>`; });
+  }
 }));
 
 const stav = z => z.approval?.approved ? 'schvalen' : z.approval?.rejected ? 'zamitnut' : 'ceka';

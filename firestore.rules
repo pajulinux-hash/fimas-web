@@ -45,6 +45,18 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // Produkty: veřejný katalog BEZ cen (ceny jsou jen v priceLists). Skryté produkty vidí jen admin,
+    // proto veřejný dotaz musí filtrovat where('aktivni', '==', true).
+    match /products/{id} {
+      allow read: if resource.data.aktivni == true || isAdmin();
+      allow write: if isAdmin();
+    }
+    // Fotky produktů (zmenšené WebP jako data URL, aby stačil bezplatný tarif bez Cloud Storage)
+    match /productImages/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Ceníky 5 cenových kategorií: priceLists/{A..E} = { prices: { productId: cena bez DPH }, updatedAt }
     // Schválený zákazník čte JEN ceník své kategorie. Ceny proto nejsou ve veřejném data.json.
     // priceLists/public = koncové ceny, zatím skryté; zveřejní se změnou podmínky níže na `true`.

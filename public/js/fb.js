@@ -6,7 +6,7 @@ import {
   sendEmailVerification, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, orderBy, serverTimestamp
+  getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, orderBy, serverTimestamp, writeBatch, addDoc
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
 export const app = initializeApp({
@@ -32,6 +32,12 @@ export const TYPY = {
 };
 export const KATEGORIE = ['A', 'B', 'C', 'D', 'E'];
 
+// Skupiny sortimentu (stejné jako dlaždice na úvodní stránce) a značky strojů
+export const SKUPINY = ['Radlice', 'Odhrnovačky a lišty', 'Hroty a dláta', 'Disky podmítačů', 'Radličky kypřičů', 'Spojovací materiál'];
+export const ZNACKY = ['Lemken', 'Kverneland', 'Pöttinger', 'Kuhn', 'Amazone', 'Horsch', 'Väderstad', 'Vogel & Noot'];
+// ID dokumentu z kódu produktu (Firestore nesmí mít v ID lomítko)
+export const idZKodu = kod => String(kod).trim().replace(/[\/\s#?]+/g, '-').slice(0, 120);
+
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const datum = t => { const d = t?.toDate ? t.toDate() : (t ? new Date(t) : null); return d ? d.toLocaleDateString('cs-CZ') : ''; };
 export const kc = n => (Number(n) || 0).toLocaleString('cs-CZ', { maximumFractionDigits: 0 }) + ' Kč';
@@ -52,5 +58,5 @@ export const chyba = e => ({
 export {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification,
   sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup,
-  doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, orderBy, serverTimestamp
+  doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, orderBy, serverTimestamp, writeBatch, addDoc
 };
