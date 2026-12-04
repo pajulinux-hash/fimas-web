@@ -52,9 +52,22 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
     // Fotky produktů (zmenšené WebP jako data URL, aby stačil bezplatný tarif bez Cloud Storage)
+    // productImages/{id} = náhled pro katalog, productImages/{id}/fotky/{n} = galerie
     match /productImages/{id} {
       allow read: if true;
       allow write: if isAdmin();
+      match /fotky/{fid} {
+        allow read: if true;
+        allow write: if isAdmin();
+      }
+    }
+    // Interní údaje produktu: nákupní cena, přirážky, ceny všech hladin, povolené kategorie – JEN admin
+    match /productAdmin/{id} {
+      allow read, write: if isAdmin();
+    }
+    // Nastavení pro admina (výchozí přirážky cenotvorby)
+    match /adminSettings/{id} {
+      allow read, write: if isAdmin();
     }
 
     // Ceníky 5 cenových kategorií: priceLists/{A..E} = { prices: { productId: cena bez DPH }, updatedAt }

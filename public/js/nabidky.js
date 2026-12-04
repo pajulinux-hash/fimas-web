@@ -65,10 +65,14 @@ const $ = s => root.querySelector(s);
 const zprava = (el, t, typ = '') => { el.className = 'msg ' + typ; el.textContent = t; };
 
 export async function nactiKatalog() {
-  const [p, ...c] = await Promise.all([getDocs(collection(db, 'products')), ...KATEGORIE.map(k => getDoc(doc(db, 'priceLists', k)))]);
+  // admin: ceny bere z productAdmin (i ty, které se zákazníkům nezobrazují), záložně ze zveřejněných ceníků
+  const [p, a, ...c] = await Promise.all([getDocs(collection(db, 'products')), getDocs(collection(db, 'productAdmin')), ...KATEGORIE.map(k => getDoc(doc(db, 'priceLists', k)))]);
+  const adm = Object.fromEntries(a.docs.map(d => [d.id, d.data().ceny || {}]));
+  const ceniky = Object.fromEntries(KATEGORIE.map((k, i) => [k, { ...(c[i].data()?.prices || {}) }]));
+  for (const [id, cn] of Object.entries(adm)) for (const k of KATEGORIE) if (cn[k] != null) ceniky[k][id] = cn[k];
   return {
     produkty: p.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(a.kod).localeCompare(String(b.kod), 'cs', { numeric: true })),
-    ceniky: Object.fromEntries(KATEGORIE.map((k, i) => [k, c[i].data()?.prices || {}]))
+    ceniky
   };
 }
 
