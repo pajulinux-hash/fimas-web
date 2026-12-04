@@ -83,7 +83,9 @@ service cloud.firestore {
     // Nabídky: vytváří a upravuje admin; zákazník čte své (pole customerUid)
     // a smí jen změnit stav na „přijatá“ nebo „odmítnutá“
     match /offers/{id} {
-      allow read: if isAdmin() || (request.auth != null && resource.data.customerUid == request.auth.uid);
+      // koncepty zákazník nevidí; jeho dotaz musí mít where('customerUid','==',uid) a where('status','in',[...])
+      allow read: if isAdmin() || (request.auth != null && resource.data.customerUid == request.auth.uid
+                                   && resource.data.status in ['odeslana', 'prijata', 'odmitnuta']);
       allow create, delete: if isAdmin();
       allow update: if isAdmin()
                     || (request.auth != null

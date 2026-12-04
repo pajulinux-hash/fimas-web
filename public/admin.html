@@ -42,6 +42,7 @@
       <button role="tab" aria-selected="true" data-t="prehled" type="button">Přehled</button>
       <button role="tab" aria-selected="false" data-t="zakaznici" type="button">Zákazníci <span class="badge wait" id="cntWait" hidden></span></button>
       <button role="tab" aria-selected="false" data-t="produkty" type="button">Produkty a ceníky</button>
+      <button role="tab" aria-selected="false" data-t="nabidky" type="button">Nabídky</button>
     </div>
 
     <!-- Přehled -->
@@ -60,6 +61,9 @@
         </div>
       </div>
     </div>
+
+    <!-- Nabídky -->
+    <div id="t-nabidky" hidden></div>
 
     <!-- Produkty -->
     <div id="t-produkty" hidden></div>
@@ -122,9 +126,18 @@ $('fLogin').addEventListener('submit', async e => {
   catch (err) { zprava($('lMsg'), chyba(err), 'err'); }
 });
 
+let nabMod = null;
+async function prepni(t, proZakaznika) {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.t === t));
+  for (const x of ['prehled', 'zakaznici', 'produkty', 'nabidky']) $('t-' + x).hidden = x !== t;
+  if (t === 'nabidky') {
+    if (!nabMod) { nabMod = await import('./js/nabidky.js'); await nabMod.initNabidky($('t-nabidky'), zak, proZakaznika); }
+    else if (proZakaznika) nabMod.novaPro(proZakaznika);
+  }
+}
+document.addEventListener('nova-nabidka', e => prepni('nabidky', e.detail));
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
-  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
-  for (const t of ['prehled', 'zakaznici', 'produkty']) $('t-' + t).hidden = b.dataset.t !== t;
+  prepni(b.dataset.t);
   if (b.dataset.t === 'produkty' && !$('t-produkty').dataset.ok) {
     $('t-produkty').dataset.ok = 1;
     import('./js/produkty-admin.js').then(m => m.initProdukty($('t-produkty'))).catch(err => { $('t-produkty').innerHTML = `<p class="msg err">${esc(chyba(err))}</p>`; });
@@ -219,6 +232,7 @@ function detail(uid) {
       <div class="msg" role="status" id="dMsg"></div>
       <div class="row"><button class="btn" type="submit">Uložit</button>${k.updatedAt ? `<span class="muted">Naposledy upraveno ${esc(datum(k.updatedAt))}</span>` : ''}</div>
     </form>
+    <div class="stack" id="fixCeny"></div>
     <h3>Odběr zákazníka</h3>
     <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0">
       <div class="kpi"><b>${jeho.length}</b><span>objednávek</span></div>
@@ -226,6 +240,7 @@ function detail(uid) {
       <div class="kpi"><b>${posl ? new Date(posl).toLocaleDateString('cs-CZ') : '–'}</b><span>poslední objednávka</span></div>
     </div>`;
   $('fDet').addEventListener('submit', e => ulozit(e, z));
+  if (z.approval?.approved) import('./js/nabidky.js').then(m => m.fixniCeny($('fixCeny'), z));
   if (matchMedia('(max-width:860px)').matches) $('detail').scrollIntoView({ behavior: 'smooth' });
 }
 

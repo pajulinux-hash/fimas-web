@@ -86,6 +86,7 @@
     <p class="lead" id="uKdo"></p>
     <div class="stack">
       <div class="card stack" id="uStav"></div>
+      <div class="card stack" id="uNab" hidden></div>
       <form class="card stack" id="fProfil" novalidate>
         <h2>Údaje o firmě</h2>
         <div class="grid2">
@@ -112,8 +113,10 @@
 import {
   auth, db, isAdminUser, TYPY, esc, chyba,
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification,
-  sendPasswordResetEmail, signOut, doc, getDoc, setDoc, updateDoc, serverTimestamp
+  sendPasswordResetEmail, signOut, doc, getDoc, setDoc, updateDoc, serverTimestamp,
+  collection, getDocs, query, where, kc
 } from './js/fb.js';
+import { tisk, soucet, czDatum, STAVY } from './js/nabidky.js';
 
 const $ = id => document.getElementById(id);
 const navrat = { url: location.origin + '/ucet.html' };
@@ -211,6 +214,7 @@ async function ucet() {
 
   let schv = null;
   try { const s = await getDoc(doc(db, 'approvals', user.uid)); schv = s.exists() ? s.data() : null; } catch {}
+  mojeNabidky();
   const admin = isAdminUser(user) ? '<p><a class="btn" href="admin.html">Otevřít administraci</a></p>' : '';
   if (schv?.approved) {
     st.innerHTML = `<h2><span class="badge ok">Schválený zákazník</span></h2><p>Váš účet je schválený. Při prohlížení e-shopu uvidíte své ceny bez DPH.</p>${admin}`;
@@ -219,6 +223,42 @@ async function ucet() {
   } else {
     st.innerHTML = `<h2><span class="badge wait">Čeká na schválení</span></h2><p>Děkujeme za registraci${profil.typZakaznika ? ' (' + esc(TYPY[profil.typZakaznika]) + ')' : ''}. Vaši žádost posoudíme a ozveme se. Do té doby uvidíte sortiment bez cen.</p>${admin}`;
   }
+}
+
+// Nabídky zákazníka: vidí odeslané, přijaté a odmítnuté (koncepty ne)
+async function mojeNabidky() {
+  const box = $('uNab');
+  let list = [];
+  try {
+    const s = await getDocs(query(collection(db, 'offers'), where('customerUid', '==', user.uid), where('status', 'in', ['odeslana', 'prijata', 'odmitnuta'])));
+    list = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.cislo).localeCompare(String(a.cislo), 'cs', { numeric: true }));
+  } catch { return; }
+  box.hidden = !list.length;
+  if (!list.length) return;
+  const dnes = new Date().toISOString().slice(0, 10);
+  box.innerHTML = '<h2>Moje nabídky</h2>' + list.map(o => {
+    const prop = o.status === 'odeslana' && o.platnostDo && o.platnostDo < dnes;
+    return `<details class="card" style="background:var(--bg)"${o.status === 'odeslana' && !prop ? ' open' : ''}>
+      <summary style="cursor:pointer;font:600 15px Montserrat,sans-serif">Nabídka ${esc(o.cislo)} · ${kc(soucet(o.polozky || []))} bez DPH · ${prop ? '<span class="badge no">propadlá</span>' : STAVY[o.status]}</summary>
+      <p class="muted">Vystavena ${esc(czDatum(o.datum))}${o.platnostDo ? ', platí do ' + esc(czDatum(o.platnostDo)) : ''}${o.fixDo ? '. Po přijetí vám ceny zafixujeme do ' + esc(czDatum(o.fixDo)) : ''}.</p>
+      <div class="scroll"><table><thead><tr><th>Položka</th><th class="r">Množství</th><th class="r">Cena/j.</th><th class="r">Celkem</th></tr></thead><tbody>
+      ${(o.polozky || []).map(p => `<tr style="cursor:default"><td><b>${esc(p.kod)}</b> ${esc(p.nazev)}</td><td class="r">${esc(p.mnozstvi)} ${esc(p.jednotka || 'ks')}</td><td class="r">${kc(p.cena)}</td><td class="r">${kc(p.mnozstvi * p.cena)}</td></tr>`).join('')}
+      </tbody></table></div>
+      ${o.poznamka ? `<p>${esc(o.poznamka)}</p>` : ''}
+      <div class="msg" role="status" data-m="${esc(o.id)}"></div>
+      <div class="row" style="margin-top:12px">${o.status === 'odeslana' && !prop ? `<button class="btn" type="button" data-ok="${esc(o.id)}">Přijmout nabídku</button><button class="btn ghost" type="button" data-no="${esc(o.id)}">Odmítnout</button>` : ''}
+        <button class="btn ghost" type="button" data-pdf="${esc(o.id)}">Tisk / PDF</button></div>
+    </details>`;
+  }).join('');
+  const odpoved = async (id, status, btn) => {
+    if (status === 'odmitnuta' && !confirm('Opravdu nabídku odmítnout?')) return;
+    btn.disabled = true;
+    try { await updateDoc(doc(db, 'offers', id), { status, respondedAt: serverTimestamp() }); mojeNabidky(); }
+    catch (err) { zprava(box.querySelector(`[data-m="${id}"]`), chyba(err), 'err'); btn.disabled = false; }
+  };
+  box.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => odpoved(b.dataset.ok, 'prijata', b));
+  box.querySelectorAll('[data-no]').forEach(b => b.onclick = () => odpoved(b.dataset.no, 'odmitnuta', b));
+  box.querySelectorAll('[data-pdf]').forEach(b => b.onclick = () => tisk(list.find(o => o.id === b.dataset.pdf)));
 }
 
 $('fProfil').addEventListener('submit', e => {

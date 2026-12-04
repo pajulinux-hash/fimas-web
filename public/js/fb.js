@@ -40,7 +40,7 @@ export const idZKodu = kod => String(kod).trim().replace(/[\/\s#?]+/g, '-').slic
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const datum = t => { const d = t?.toDate ? t.toDate() : (t ? new Date(t) : null); return d ? d.toLocaleDateString('cs-CZ') : ''; };
-export const kc = n => (Number(n) || 0).toLocaleString('cs-CZ', { maximumFractionDigits: 0 }) + ' Kč';
+export const kc = n => (Number(n) || 0).toLocaleString('cs-CZ', { maximumFractionDigits: 2 }) + ' Kč';
 
 export const chyba = e => ({
   'auth/email-already-in-use': 'Tento e-mail už je registrovaný. Přihlaste se, nebo si nechte poslat nové heslo.',
