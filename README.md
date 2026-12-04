@@ -10,7 +10,7 @@ Stav: **kostra**. Úvodní stránka s bannerem, patičkou FIMAS a tiráží; e-s
 - `public/sw.js`, `public/manifest.json` – PWA (při změně chování zvednout `CACHE_NAME`)
 - `public/video/` – banner (service worker ho neukládá, kvůli iPhonu)
 - `deploy_hosting.py` – nasazení přes Firebase Hosting REST API, umí i první nasazení
-- `firestore.rules` – pravidla databáze včetně `customerPrices`, `priceGroups`, `priceHistory` a nabídek pro zákazníky
+- `firestore.rules` – pravidla databáze: schválení zákazníků (`approvals`), ceníky 5 kategorií (`priceLists/A..E`), fixní ceny zákazníků (`customerPrices`), `priceHistory`, nabídky
 
 ## Jednorázové založení (dělá Pavel ve svých účtech)
 
@@ -30,6 +30,13 @@ python3 deploy_hosting.py
 
 Jiný projekt nebo site: `AGRIFIM_PROJECT=... AGRIFIM_SITE=... python3 deploy_hosting.py`.
 Po nasazení, když se změna neukáže: Cloudflare → Caching → Purge Everything.
+
+## Ceny
+
+- Ceny vidí jen registrovaný zákazník s ověřeným e-mailem, kterého admin schválí a přidělí mu jednu z 5 cenových kategorií (A–E).
+- Pořadí ceny: fixní cena zákazníka (platná) → ceník jeho kategorie. Veřejný `data.json` ceny neobsahuje.
+- Koncové ceny pro veřejnost jsou připravené jako `priceLists/public`, zatím skryté pravidlem.
+- Admin: pajulinux@gmail.com (ověřený e-mail).
 
 ## Zásady
 
