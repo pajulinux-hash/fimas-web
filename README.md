@@ -36,6 +36,9 @@ Po nasazení, když se změna neukáže: Cloudflare → Caching → Purge Everyt
 - Ceny vidí jen registrovaný zákazník s ověřeným e-mailem, kterého admin schválí a přidělí mu jednu z 5 cenových kategorií (A–E).
 - Pořadí ceny: fixní cena zákazníka (platná) → ceník jeho kategorie. Veřejný `data.json` ceny neobsahuje.
 - Koncové ceny pro veřejnost jsou připravené jako `priceLists/public`, zatím skryté pravidlem.
+- Při registraci zákazník vyplní krátký dotazník (velký zemědělský podnik / malá farma / obchodník). Admin podle něj přidělí cenovou hladinu.
+- Navenek se ceny zatím nezobrazují.
+- Interní karta zákazníka (`customerAdmin`): bonita, platební morálka, splatnost, limit – vidí jen admin.
 - Admin: pajulinux@gmail.com (ověřený e-mail).
 
 ## Zásady

@@ -31,11 +31,18 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Profil zákazníka (kontaktní údaje, firma, IČO): zákazník mění jen svůj
+    // Profil zákazníka z registrace: kontaktní údaje, firma, IČO a dotazník
+    // typZakaznika: 'velky-podnik' | 'mala-farma' | 'obchodnik' (+ výměra ha, stroje…); zákazník mění jen svůj
     match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
       allow create, update: if (isOwner(uid) && request.resource.data.size() < 40) || isAdmin();
       allow delete: if isAdmin();
+    }
+
+    // Interní karta zákazníka – vidí a mění JEN admin, zákazník o ní neví:
+    // customerAdmin/{uid} = { bonita: 'A'..'D', platebniMoral, splatnostDni, kreditLimit, poznamka, updatedAt }
+    match /customerAdmin/{uid} {
+      allow read, write: if isAdmin();
     }
 
     // Ceníky 5 cenových kategorií: priceLists/{A..E} = { prices: { productId: cena bez DPH }, updatedAt }
