@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administrace | AGRIFIM</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#23262b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/ucet.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a href="/" aria-label="AGRIFIM – úvod"><img src="logo-light.png" alt="AGRIFIM" width="1400" height="358"></a>
+    <nav aria-label="Administrace"><a href="/">Web</a><a href="#" id="navOut" hidden>Odhlásit</a></nav>
+  </div>
+</header>
+
+<main>
+  <p class="muted" id="loading">Načítám…</p>
+
+  <section id="v-login" class="narrow" hidden>
+    <h1>Administrace AGRIFIM</h1>
+    <p class="lead">Přístup má jen správce webu.</p>
+    <div class="card stack">
+      <button class="btn" id="gLogin" type="button">Přihlásit účtem Google</button>
+      <p class="muted">nebo e-mailem a heslem:</p>
+      <form class="stack" id="fLogin" novalidate>
+        <div><label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="email"></div>
+        <div><label for="lPass">Heslo</label><input id="lPass" type="password" autocomplete="current-password"></div>
+        <button class="btn ghost" type="submit">Přihlásit</button>
+      </form>
+      <div class="msg" role="status" id="lMsg"></div>
+    </div>
+  </section>
+
+  <section id="v-admin" hidden>
+    <div class="row" style="justify-content:space-between;margin-bottom:18px"><h1>Administrace</h1><span class="muted" id="kdo"></span></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-t="prehled" type="button">Přehled</button>
+      <button role="tab" aria-selected="false" data-t="zakaznici" type="button">Zákazníci <span class="badge wait" id="cntWait" hidden></span></button>
+    </div>
+
+    <!-- Přehled -->
+    <div id="t-prehled">
+      <div class="kpis">
+        <div class="kpi"><b id="kReg">–</b><span>registrovaných zákazníků</span></div>
+        <div class="kpi"><b id="kWait">–</b><span>čeká na schválení</span></div>
+        <div class="kpi"><b id="kObj">–</b><span>objednávek letos</span></div>
+        <div class="kpi"><b id="kObrat">–</b><span>obrat letos bez DPH</span></div>
+      </div>
+      <div class="split">
+        <div class="card stack"><h2>Prodeje e-shopu po měsících</h2><div class="bars" id="bMesice"></div><p class="muted" id="bMesiceNote"></p></div>
+        <div class="stack">
+          <div class="card stack"><h2>Zákazníci podle typu</h2><div class="bars" id="bTypy"></div></div>
+          <div class="card stack"><h2>Schválení podle cenové kategorie</h2><div class="bars" id="bKat"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zákazníci -->
+    <div id="t-zakaznici" hidden>
+      <div class="row" style="margin-bottom:14px">
+        <div><label for="fStav" class="sr">Stav</label>
+          <select id="fStav"><option value="ceka">Čekají na schválení</option><option value="schvalen">Schválení</option><option value="zamitnut">Zamítnutí</option><option value="vse">Všichni</option></select></div>
+        <div style="flex:1;min-width:200px"><label for="fHledat" class="sr">Hledat</label><input id="fHledat" type="search" placeholder="Hledat firmu, IČO, e-mail, obec"></div>
+      </div>
+      <div class="split">
+        <div class="card scroll">
+          <table>
+            <thead><tr><th>Registrace</th><th>Firma</th><th>Typ</th><th>Stav</th><th>Kat.</th></tr></thead>
+            <tbody id="tZak"></tbody>
+          </table>
+          <p class="muted" id="tPrazdne" hidden>Žádní zákazníci v tomto výběru.</p>
+        </div>
+        <div class="card stack" id="detail"><p class="muted">Vyberte zákazníka v seznamu.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer>AGRIFIM, skupina FIMAS s.r.o. · Autor: Pavel Juráček · Verze webu 1.023.AF001</footer>
+
+<script type="module">
+import {
+  auth, db, isAdminUser, TYPY, KATEGORIE, esc, datum, kc, chyba,
+  onAuthStateChanged, signInWithEmailAndPassword, signOut, GoogleAuthProvider, signInWithPopup,
+  doc, setDoc, collection, getDocs, serverTimestamp
+} from './js/fb.js';
+
+const $ = id => document.getElementById(id);
+const zprava = (el, text, typ = '') => { el.className = 'msg ' + typ; el.textContent = text; };
+const BONITA = { A: 'A – výborná', B: 'B – dobrá', C: 'C – průměrná', D: 'D – riziková' };
+const MORALKA = { vyborna: 'Platí včas', obcas: 'Občas se zpozdí', casto: 'Často se zpožďuje', problem: 'Problémová, jen předem' };
+
+let zak = [], obj = [], vybrany = null;
+
+function ukaz(v) { $('loading').hidden = true; $('v-login').hidden = v !== 'login'; $('v-admin').hidden = v !== 'admin'; }
+
+onAuthStateChanged(auth, async u => {
+  $('navOut').hidden = !u;
+  if (!u) return ukaz('login');
+  if (!isAdminUser(u)) { ukaz('login'); return zprava($('lMsg'), `Účet ${u.email} nemá přístup do administrace.`, 'err'); }
+  await u.getIdToken(true);
+  $('kdo').textContent = u.email;
+  ukaz('admin');
+  nacti();
+});
+$('navOut').addEventListener('click', e => { e.preventDefault(); signOut(auth); });
+$('gLogin').addEventListener('click', async () => {
+  try { await signInWithPopup(auth, new GoogleAuthProvider().setCustomParameters({ login_hint: 'pajulinux@gmail.com', prompt: 'select_account' })); }
+  catch (err) { zprava($('lMsg'), chyba(err), 'err'); }
+});
+$('fLogin').addEventListener('submit', async e => {
+  e.preventDefault();
+  try { await signInWithEmailAndPassword(auth, $('lEmail').value.trim(), $('lPass').value); }
+  catch (err) { zprava($('lMsg'), chyba(err), 'err'); }
+});
+
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  $('t-prehled').hidden = b.dataset.t !== 'prehled';
+  $('t-zakaznici').hidden = b.dataset.t !== 'zakaznici';
+}));
+
+const stav = z => z.approval?.approved ? 'schvalen' : z.approval?.rejected ? 'zamitnut' : 'ceka';
+const STAV = { ceka: '<span class="badge wait">čeká</span>', schvalen: '<span class="badge ok">schválen</span>', zamitnut: '<span class="badge no">zamítnut</span>' };
+const casMs = t => t?.toMillis ? t.toMillis() : 0;
+
+async function nacti() {
+  try {
+    const [u, a, c, o] = await Promise.all(['users', 'approvals', 'customerAdmin', 'orders'].map(n => getDocs(collection(db, n))));
+    const ap = Object.fromEntries(a.docs.map(d => [d.id, d.data()]));
+    const ca = Object.fromEntries(c.docs.map(d => [d.id, d.data()]));
+    obj = o.docs.map(d => ({ id: d.id, ...d.data() }));
+    zak = u.docs.map(d => ({ uid: d.id, ...d.data(), approval: ap[d.id] || null, karta: ca[d.id] || {} }))
+      .sort((x, y) => casMs(y.createdAt) - casMs(x.createdAt));
+  } catch (err) { $('t-prehled').insertAdjacentHTML('afterbegin', `<p class="msg err">${esc(chyba(err))}</p>`); return; }
+  prehled(); seznam();
+}
+
+function bary(el, polozky) {
+  const max = Math.max(1, ...polozky.map(p => p[1]));
+  el.innerHTML = polozky.map(([n, v, txt]) => `<div><span>${esc(n)}</span><i style="width:${Math.max(v ? 3 : 0, v / max * 100)}%"></i><b>${esc(txt ?? v)}</b></div>`).join('');
+}
+
+function prehled() {
+  const rok = new Date().getFullYear();
+  const letos = obj.filter(o => o.createdAt?.toDate?.().getFullYear() === rok && o.status !== 'storno');
+  const ceka = zak.filter(z => stav(z) === 'ceka').length;
+  $('kReg').textContent = zak.length;
+  $('kWait').textContent = ceka;
+  $('cntWait').hidden = !ceka; $('cntWait').textContent = ceka;
+  $('kObj').textContent = letos.length;
+  $('kObrat').textContent = kc(letos.reduce((s, o) => s + (Number(o.totalBezDph ?? o.total) || 0), 0));
+  const mes = Array.from({ length: 12 }, (_, i) => {
+    const suma = letos.filter(o => o.createdAt.toDate().getMonth() === i).reduce((s, o) => s + (Number(o.totalBezDph ?? o.total) || 0), 0);
+    return [new Date(rok, i).toLocaleDateString('cs-CZ', { month: 'long' }), suma, kc(suma)];
+  });
+  bary($('bMesice'), mes);
+  $('bMesiceNote').textContent = obj.length ? '' : 'Zatím žádné objednávky. Statistika se začne plnit, jakmile spustíme košík a objednávky.';
+  bary($('bTypy'), Object.entries(TYPY).map(([k, n]) => [n, zak.filter(z => z.typZakaznika === k).length]));
+  bary($('bKat'), KATEGORIE.map(k => ['Kategorie ' + k, zak.filter(z => z.approval?.approved && z.approval.priceGroup === k).length]));
+}
+
+function seznam() {
+  const f = $('fStav').value, q = $('fHledat').value.trim().toLowerCase();
+  const rows = zak.filter(z => (f === 'vse' || stav(z) === f) && (!q || [z.firma, z.ico, z.email, z.mesto, z.jmeno].join(' ').toLowerCase().includes(q)));
+  $('tPrazdne').hidden = rows.length > 0;
+  $('tZak').innerHTML = rows.map(z => `<tr data-uid="${esc(z.uid)}" tabindex="0" aria-selected="${z.uid === vybrany}">
+    <td>${esc(datum(z.createdAt))}</td><td><b>${esc(z.firma || '(bez názvu)')}</b><br><small class="muted">${esc(z.mesto || '')}${z.ico ? ' · IČO ' + esc(z.ico) : ''}</small></td>
+    <td>${esc(TYPY[z.typZakaznika] || '')}</td><td>${STAV[stav(z)]}</td><td>${z.approval?.approved ? `<span class="grp">${esc(z.approval.priceGroup)}</span>` : ''}</td></tr>`).join('');
+}
+$('fStav').addEventListener('change', seznam);
+$('fHledat').addEventListener('input', seznam);
+$('tZak').addEventListener('click', e => { const tr = e.target.closest('tr'); if (tr) detail(tr.dataset.uid); });
+$('tZak').addEventListener('keydown', e => { const tr = e.target.closest('tr'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); detail(tr.dataset.uid); } });
+
+function detail(uid) {
+  vybrany = uid; seznam();
+  const z = zak.find(x => x.uid === uid), k = z.karta || {}, s = stav(z);
+  const jeho = obj.filter(o => o.uid === uid && o.status !== 'storno');
+  const obrat = jeho.reduce((sum, o) => sum + (Number(o.totalBezDph ?? o.total) || 0), 0);
+  const posl = jeho.map(o => casMs(o.createdAt)).sort((a, b) => b - a)[0];
+  const opt = (o, v) => Object.entries(o).map(([key, n]) => `<option value="${key}"${key === v ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  $('detail').innerHTML = `
+    <div><h2>${esc(z.firma || '(bez názvu)')}</h2><p class="muted" style="margin:4px 0 0">${esc(TYPY[z.typZakaznika] || '')} · registrace ${esc(datum(z.createdAt))} · ${z.emailOveren ? 'e-mail ověřen' : 'e-mail zatím neověřen'}</p></div>
+    <dl class="info">
+      <dt>Kontakt</dt><dd>${esc(z.jmeno)}</dd>
+      <dt>E-mail</dt><dd><a href="mailto:${esc(z.email)}">${esc(z.email)}</a></dd>
+      <dt>Telefon</dt><dd><a href="tel:${esc(z.telefon)}">${esc(z.telefon)}</a></dd>
+      <dt>IČO / DIČ</dt><dd>${esc(z.ico)}${z.ico ? ` (<a href="https://ares.gov.cz/ekonomicke-subjekty?ico=${encodeURIComponent(z.ico)}" target="_blank" rel="noopener">ARES</a>)` : ''}${z.dic ? ' / ' + esc(z.dic) : ''}</dd>
+      <dt>Adresa</dt><dd>${esc([z.ulice, [z.psc, z.mesto].filter(Boolean).join(' ')].filter(Boolean).join(', '))}</dd>
+      ${z.vymeraHa ? `<dt>Výměra</dt><dd>${esc(z.vymeraHa)} ha</dd>` : ''}
+      ${z.stroje ? `<dt>Stroje</dt><dd>${esc(z.stroje)}</dd>` : ''}
+    </dl>
+    <form class="stack" id="fDet" novalidate>
+      <h3>Schválení a cenová hladina</h3>
+      <div class="grid2">
+        <div><label for="dStav">Stav</label><select id="dStav"><option value="ceka"${s === 'ceka' ? ' selected' : ''}>Čeká na schválení</option><option value="schvalen"${s === 'schvalen' ? ' selected' : ''}>Schválit</option><option value="zamitnut"${s === 'zamitnut' ? ' selected' : ''}>Zamítnout</option></select></div>
+        <div><label for="dKat">Cenová kategorie</label><select id="dKat"><option value="">– vyberte –</option>${KATEGORIE.map(x => `<option${x === z.approval?.priceGroup ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
+      </div>
+      <h3>Interní karta <small class="muted">(zákazník ji nevidí)</small></h3>
+      <div class="grid2">
+        <div><label for="dBon">Bonita</label><select id="dBon"><option value="">– neurčeno –</option>${opt(BONITA, k.bonita)}</select></div>
+        <div><label for="dMor">Platební morálka</label><select id="dMor"><option value="">– zatím bez zkušenosti –</option>${opt(MORALKA, k.platebniMoral)}</select></div>
+        <div><label for="dSpl">Splatnost faktur (dní)</label><input id="dSpl" type="number" min="0" step="1" value="${esc(k.splatnostDni ?? '')}"></div>
+        <div><label for="dLim">Kreditní limit (Kč)</label><input id="dLim" type="number" min="0" step="1000" value="${esc(k.kreditLimit ?? '')}"></div>
+        <div class="full"><label for="dPoz">Poznámka</label><textarea id="dPoz">${esc(k.poznamka ?? '')}</textarea></div>
+      </div>
+      <div class="msg" role="status" id="dMsg"></div>
+      <div class="row"><button class="btn" type="submit">Uložit</button>${k.updatedAt ? `<span class="muted">Naposledy upraveno ${esc(datum(k.updatedAt))}</span>` : ''}</div>
+    </form>
+    <h3>Odběr zákazníka</h3>
+    <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0">
+      <div class="kpi"><b>${jeho.length}</b><span>objednávek</span></div>
+      <div class="kpi"><b>${kc(obrat)}</b><span>obrat bez DPH</span></div>
+      <div class="kpi"><b>${posl ? new Date(posl).toLocaleDateString('cs-CZ') : '–'}</b><span>poslední objednávka</span></div>
+    </div>`;
+  $('fDet').addEventListener('submit', e => ulozit(e, z));
+  if (matchMedia('(max-width:860px)').matches) $('detail').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function ulozit(e, z) {
+  e.preventDefault();
+  const m = $('dMsg'), st = $('dStav').value, kat = $('dKat').value;
+  if (st === 'schvalen' && !kat) { $('dKat').focus(); return zprava(m, 'Ke schválení vyberte cenovou kategorii A až E.', 'err'); }
+  const btn = e.submitter; btn.disabled = true;
+  const approval = { approved: st === 'schvalen', rejected: st === 'zamitnut', priceGroup: kat || null, updatedAt: serverTimestamp() };
+  if (st === 'schvalen' && !z.approval?.approved) approval.approvedAt = serverTimestamp();
+  const karta = {
+    bonita: $('dBon').value || null, platebniMoral: $('dMor').value || null,
+    splatnostDni: $('dSpl').value === '' ? null : Number($('dSpl').value),
+    kreditLimit: $('dLim').value === '' ? null : Number($('dLim').value),
+    poznamka: $('dPoz').value.trim(), updatedAt: serverTimestamp()
+  };
+  try {
+    await Promise.all([
+      setDoc(doc(db, 'approvals', z.uid), approval, { merge: true }),
+      setDoc(doc(db, 'customerAdmin', z.uid), karta, { merge: true })
+    ]);
+    z.approval = { ...z.approval, ...approval }; z.karta = { ...karta, updatedAt: { toDate: () => new Date() } };
+    prehled(); seznam(); detail(z.uid);
+    zprava($('dMsg'), 'Uloženo.', 'ok');
+  } catch (err) { zprava(m, chyba(err), 'err'); btn.disabled = false; }
+}
+</script>
+</body>
+</html>

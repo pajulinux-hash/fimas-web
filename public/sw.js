@@ -1,7 +1,7 @@
 // AGRIFIM – service worker
 // Při aktivaci smaže staré mezipaměti; stránky (HTML) a JSON načítá vždy ze sítě, obrázky a statické soubory
 // z mezipaměti s aktualizací na pozadí. Cizí domény (Firebase, Tawk.to, CDN) neobsluhuje.
-const CACHE_NAME = 'agrifim-v1';
+const CACHE_NAME = 'agrifim-v2';
 
 self.addEventListener('install', () => self.skipWaiting());
 
@@ -22,7 +22,7 @@ self.addEventListener('fetch', event => {
   if (url.pathname.startsWith('/video/') || req.headers.has('range')) return;
 
   const isPage = req.mode === 'navigate' || url.pathname === '/' || url.pathname.endsWith('.html');
-  if (isPage || url.pathname.endsWith('.json') || url.pathname.endsWith('sw.js')) {
+  if (isPage || /\.(json|js|css)$/.test(url.pathname)) {
     // network-first
     event.respondWith(
       fetch(req)

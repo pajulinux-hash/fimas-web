@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Můj účet | AGRIFIM – díly na zpracování půdy</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#23262b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/ucet.css">
+</head>
+<body>
+<header>
+  <div class="bar">
+    <a href="/" aria-label="AGRIFIM – úvod"><img src="logo-light.png" alt="AGRIFIM – díly na zpracování půdy" width="1400" height="358"></a>
+    <nav aria-label="Účet"><a href="/">Zpět na web</a><a href="#prihlaseni" id="navLogin">Přihlásit</a><a href="#registrace" id="navReg">Registrace</a><a href="#" id="navOut" hidden>Odhlásit</a></nav>
+  </div>
+</header>
+
+<main class="narrow">
+  <p class="muted" id="loading">Načítám…</p>
+
+  <!-- Přihlášení -->
+  <section id="v-prihlaseni" hidden>
+    <h1>Přihlášení</h1>
+    <p class="lead">Ceny dílů vidí jen registrovaní zákazníci, které jsme schválili.</p>
+    <form class="card stack" id="fLogin" novalidate>
+      <div><label for="lEmail">E-mail</label><input id="lEmail" type="email" autocomplete="email" required></div>
+      <div><label for="lPass">Heslo</label><input id="lPass" type="password" autocomplete="current-password" required></div>
+      <div class="msg" role="status" id="lMsg"></div>
+      <div class="row"><button class="btn" type="submit">Přihlásit</button><a href="#heslo">Zapomenuté heslo</a></div>
+    </form>
+    <p>Ještě nemáte účet? <a href="#registrace">Zaregistrujte se</a>.</p>
+  </section>
+
+  <!-- Zapomenuté heslo -->
+  <section id="v-heslo" hidden>
+    <h1>Nové heslo</h1>
+    <p class="lead">Pošleme vám odkaz, přes který si nastavíte nové heslo.</p>
+    <form class="card stack" id="fReset" novalidate>
+      <div><label for="rEmail">E-mail</label><input id="rEmail" type="email" autocomplete="email" required></div>
+      <div class="msg" role="status" id="rMsg"></div>
+      <div class="row"><button class="btn" type="submit">Poslat odkaz</button><a href="#prihlaseni">Zpět na přihlášení</a></div>
+    </form>
+  </section>
+
+  <!-- Registrace -->
+  <section id="v-registrace" hidden>
+    <h1>Registrace zákazníka</h1>
+    <p class="lead">Po registraci a potvrzení e-mailu vaši žádost posoudíme. Jakmile ji schválíme, uvidíte v e-shopu své ceny.</p>
+    <form class="card stack" id="fReg" novalidate>
+      <fieldset>
+        <legend>Jste</legend>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="typ" value="velky-podnik" required>Velký zemědělský podnik<small>družstvo, a.s., s.r.o.</small></label>
+          <label class="choice"><input type="radio" name="typ" value="mala-farma">Malá farma<small>rodinná farma, samostatně hospodařící rolník</small></label>
+          <label class="choice"><input type="radio" name="typ" value="obchodnik">Obchodník<small>prodejce nebo servis zemědělské techniky</small></label>
+        </div>
+      </fieldset>
+      <div class="grid2">
+        <div class="full"><label for="gFirma">Firma / jméno hospodářství</label><input id="gFirma" autocomplete="organization" required></div>
+        <div><label for="gIco">IČO</label><input id="gIco" inputmode="numeric" maxlength="8" pattern="\d{8}" required></div>
+        <div><label for="gDic">DIČ <small>(nepovinné)</small></label><input id="gDic" maxlength="14"></div>
+        <div class="full"><label for="gUlice">Ulice a číslo</label><input id="gUlice" autocomplete="street-address" required></div>
+        <div><label for="gMesto">Obec</label><input id="gMesto" autocomplete="address-level2" required></div>
+        <div><label for="gPsc">PSČ</label><input id="gPsc" inputmode="numeric" autocomplete="postal-code" maxlength="6" required></div>
+        <div><label for="gJmeno">Kontaktní osoba</label><input id="gJmeno" autocomplete="name" required></div>
+        <div><label for="gTel">Telefon</label><input id="gTel" type="tel" autocomplete="tel" required></div>
+        <div id="boxHa"><label for="gHa">Obhospodařovaná výměra <small>(ha, přibližně)</small></label><input id="gHa" type="number" min="0" step="1" inputmode="numeric"></div>
+        <div><label for="gStroje">Hlavní stroje na zpracování půdy <small>(nepovinné)</small></label><input id="gStroje" placeholder="např. Lemken Juwel 8, Horsch Terrano"></div>
+        <div class="full"><label for="gEmail">E-mail <small>(bude sloužit k přihlášení)</small></label><input id="gEmail" type="email" autocomplete="email" required></div>
+        <div><label for="gPass">Heslo <small>(aspoň 8 znaků)</small></label><input id="gPass" type="password" autocomplete="new-password" minlength="8" required></div>
+        <div><label for="gPass2">Heslo znovu</label><input id="gPass2" type="password" autocomplete="new-password" minlength="8" required></div>
+        <div class="full"><label class="check"><input type="checkbox" id="gSouhlas" required><span>Souhlasím se zpracováním uvedených údajů pro účely vedení zákaznického účtu a obchodní komunikace.</span></label></div>
+      </div>
+      <div class="msg" role="status" id="gMsg"></div>
+      <div class="row"><button class="btn" type="submit">Odeslat registraci</button><a href="#prihlaseni">Už mám účet</a></div>
+    </form>
+  </section>
+
+  <!-- Účet -->
+  <section id="v-ucet" hidden>
+    <h1>Můj účet</h1>
+    <p class="lead" id="uKdo"></p>
+    <div class="stack">
+      <div class="card stack" id="uStav"></div>
+      <form class="card stack" id="fProfil" novalidate>
+        <h2>Údaje o firmě</h2>
+        <div class="grid2">
+          <div class="full"><label for="pFirma">Firma / jméno hospodářství</label><input id="pFirma" required></div>
+          <div><label for="pIco">IČO</label><input id="pIco" inputmode="numeric" maxlength="8"></div>
+          <div><label for="pDic">DIČ</label><input id="pDic" maxlength="14"></div>
+          <div class="full"><label for="pUlice">Ulice a číslo</label><input id="pUlice"></div>
+          <div><label for="pMesto">Obec</label><input id="pMesto"></div>
+          <div><label for="pPsc">PSČ</label><input id="pPsc" inputmode="numeric" maxlength="6"></div>
+          <div><label for="pJmeno">Kontaktní osoba</label><input id="pJmeno"></div>
+          <div><label for="pTel">Telefon</label><input id="pTel" type="tel"></div>
+          <div><label for="pHa">Výměra (ha)</label><input id="pHa" type="number" min="0" step="1"></div>
+          <div><label for="pStroje">Hlavní stroje</label><input id="pStroje"></div>
+        </div>
+        <div class="msg" role="status" id="pMsg"></div>
+        <div class="row"><button class="btn" type="submit">Uložit změny</button></div>
+      </form>
+    </div>
+  </section>
+</main>
+<footer>AGRIFIM, skupina FIMAS s.r.o. · Verze webu 1.023.AF001</footer>
+
+<script type="module">
+import {
+  auth, db, isAdminUser, TYPY, esc, chyba,
+  onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification,
+  sendPasswordResetEmail, signOut, doc, getDoc, setDoc, updateDoc, serverTimestamp
+} from './js/fb.js';
+
+const $ = id => document.getElementById(id);
+const navrat = { url: location.origin + '/ucet.html' };
+let user = null;
+
+function ukaz(v) {
+  $('loading').hidden = true;
+  for (const s of ['prihlaseni', 'heslo', 'registrace', 'ucet']) $('v-' + s).hidden = s !== v;
+  $('navLogin').hidden = $('navReg').hidden = !!user;
+  $('navOut').hidden = !user;
+}
+function route() {
+  const h = location.hash.slice(1);
+  if (user) return ucet();
+  ukaz(['registrace', 'heslo'].includes(h) ? h : 'prihlaseni');
+}
+const zprava = (el, text, typ = '') => { el.className = 'msg ' + typ; el.textContent = text; };
+async function busy(btn, fn) { btn.disabled = true; try { await fn(); } finally { btn.disabled = false; } }
+
+addEventListener('hashchange', route);
+$('navOut').addEventListener('click', async e => { e.preventDefault(); await signOut(auth); location.hash = 'prihlaseni'; });
+
+onAuthStateChanged(auth, u => { user = u; route(); });
+
+// Přihlášení
+$('fLogin').addEventListener('submit', e => {
+  e.preventDefault();
+  busy(e.submitter, async () => {
+    try { await signInWithEmailAndPassword(auth, $('lEmail').value.trim(), $('lPass').value); location.hash = 'ucet'; }
+    catch (err) { zprava($('lMsg'), chyba(err), 'err'); }
+  });
+});
+
+// Nové heslo
+$('fReset').addEventListener('submit', e => {
+  e.preventDefault();
+  busy(e.submitter, async () => {
+    try { await sendPasswordResetEmail(auth, $('rEmail').value.trim(), navrat); zprava($('rMsg'), 'Pokud je e-mail registrovaný, odkaz jsme na něj právě poslali.', 'ok'); }
+    catch (err) { zprava($('rMsg'), chyba(err), 'err'); }
+  });
+});
+
+// Registrace: výměra jen u zemědělců
+document.querySelectorAll('input[name=typ]').forEach(r => r.addEventListener('change', () => { $('boxHa').hidden = r.value === 'obchodnik' && r.checked; }));
+
+$('fReg').addEventListener('submit', e => {
+  e.preventDefault();
+  const m = $('gMsg'), typ = document.querySelector('input[name=typ]:checked')?.value;
+  const v = id => $(id).value.trim();
+  if (!typ) return zprava(m, 'Vyberte prosím, zda jste velký podnik, malá farma, nebo obchodník.', 'err');
+  for (const [id, n] of [['gFirma', 'firmu'], ['gIco', 'IČO'], ['gUlice', 'ulici'], ['gMesto', 'obec'], ['gPsc', 'PSČ'], ['gJmeno', 'kontaktní osobu'], ['gTel', 'telefon'], ['gEmail', 'e-mail']])
+    if (!v(id)) { $(id).focus(); return zprava(m, 'Vyplňte prosím ' + n + '.', 'err'); }
+  if (!/^\d{8}$/.test(v('gIco'))) { $('gIco').focus(); return zprava(m, 'IČO má 8 číslic.', 'err'); }
+  if ($('gPass').value.length < 8) { $('gPass').focus(); return zprava(m, 'Heslo musí mít aspoň 8 znaků.', 'err'); }
+  if ($('gPass').value !== $('gPass2').value) { $('gPass2').focus(); return zprava(m, 'Hesla se neshodují.', 'err'); }
+  if (!$('gSouhlas').checked) return zprava(m, 'Bez souhlasu se zpracováním údajů nemůžeme účet založit.', 'err');
+  busy(e.submitter, async () => {
+    try {
+      const cred = await createUserWithEmailAndPassword(auth, v('gEmail'), $('gPass').value);
+      await setDoc(doc(db, 'users', cred.user.uid), {
+        email: cred.user.email, typZakaznika: typ, firma: v('gFirma'), ico: v('gIco'), dic: v('gDic'),
+        ulice: v('gUlice'), mesto: v('gMesto'), psc: v('gPsc'), jmeno: v('gJmeno'), telefon: v('gTel'),
+        vymeraHa: typ === 'obchodnik' ? null : (Number(v('gHa')) || null), stroje: v('gStroje'),
+        souhlasGdpr: true, emailOveren: false, createdAt: serverTimestamp()
+      });
+      await sendEmailVerification(cred.user, navrat);
+      location.hash = 'ucet';
+    } catch (err) { zprava(m, chyba(err), 'err'); }
+  });
+});
+
+// Účet
+const POLE = { pFirma: 'firma', pIco: 'ico', pDic: 'dic', pUlice: 'ulice', pMesto: 'mesto', pPsc: 'psc', pJmeno: 'jmeno', pTel: 'telefon', pHa: 'vymeraHa', pStroje: 'stroje' };
+async function ucet() {
+  ukaz('ucet');
+  if (location.hash !== '#ucet') history.replaceState(null, '', '#ucet');
+  await user.reload().catch(() => {});
+  const st = $('uStav');
+  $('uKdo').textContent = 'Přihlášen: ' + user.email;
+  let profil = {};
+  try { profil = (await getDoc(doc(db, 'users', user.uid))).data() || {}; } catch {}
+  for (const [id, k] of Object.entries(POLE)) $(id).value = profil[k] ?? '';
+
+  if (!user.emailVerified) {
+    st.innerHTML = `<h2>Potvrďte prosím svůj e-mail</h2>
+      <p>Na adresu <b>${esc(user.email)}</b> jsme poslali odkaz pro ověření. Klikněte na něj a pak sem zpět. Pokud e-mail nevidíte, podívejte se i do spamu.</p>
+      <div class="msg" role="status" id="vMsg"></div>
+      <div class="row"><button class="btn" id="vDone" type="button">Už jsem e-mail potvrdil</button><button class="btn ghost" id="vAgain" type="button">Poslat e-mail znovu</button></div>`;
+    $('vDone').onclick = async () => { await user.reload(); if (user.emailVerified) { await user.getIdToken(true); ucet(); } else zprava($('vMsg'), 'E-mail zatím není potvrzený.', 'err'); };
+    $('vAgain').onclick = e => busy(e.target, async () => { try { await sendEmailVerification(user, navrat); zprava($('vMsg'), 'Poslali jsme nový odkaz.', 'ok'); } catch (err) { zprava($('vMsg'), chyba(err), 'err'); } });
+    return;
+  }
+  await user.getIdToken(true);
+  if (profil.email && !profil.emailOveren) updateDoc(doc(db, 'users', user.uid), { emailOveren: true }).catch(() => {});
+
+  let schv = null;
+  try { const s = await getDoc(doc(db, 'approvals', user.uid)); schv = s.exists() ? s.data() : null; } catch {}
+  const admin = isAdminUser(user) ? '<p><a class="btn" href="admin.html">Otevřít administraci</a></p>' : '';
+  if (schv?.approved) {
+    st.innerHTML = `<h2><span class="badge ok">Schválený zákazník</span></h2><p>Váš účet je schválený. Při prohlížení e-shopu uvidíte své ceny bez DPH.</p>${admin}`;
+  } else if (schv && schv.approved === false && schv.rejected) {
+    st.innerHTML = `<h2><span class="badge no">Registrace nebyla schválena</span></h2><p>Pokud jde o omyl, ozvěte se nám na info@agrifim.cz.</p>${admin}`;
+  } else {
+    st.innerHTML = `<h2><span class="badge wait">Čeká na schválení</span></h2><p>Děkujeme za registraci${profil.typZakaznika ? ' (' + esc(TYPY[profil.typZakaznika]) + ')' : ''}. Vaši žádost posoudíme a ozveme se. Do té doby uvidíte sortiment bez cen.</p>${admin}`;
+  }
+}
+
+$('fProfil').addEventListener('submit', e => {
+  e.preventDefault();
+  busy(e.submitter, async () => {
+    const data = {};
+    for (const [id, k] of Object.entries(POLE)) data[k] = k === 'vymeraHa' ? (Number($(id).value) || null) : $(id).value.trim();
+    data.updatedAt = serverTimestamp();
+    try { await setDoc(doc(db, 'users', user.uid), data, { merge: true }); zprava($('pMsg'), 'Uloženo.', 'ok'); }
+    catch (err) { zprava($('pMsg'), chyba(err), 'err'); }
+  });
+});
+</script>
+</body>
+</html>

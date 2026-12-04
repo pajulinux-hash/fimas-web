@@ -1,0 +1,56 @@
+// Společné napojení na Firebase pro agrifim.cz (přihlášení, databáze)
+// Konfigurace webové aplikace není tajná; přístup k datům hlídají pravidla Firestore.
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import {
+  getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+  sendEmailVerification, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup
+} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import {
+  getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, orderBy, serverTimestamp
+} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+
+export const app = initializeApp({
+  apiKey: 'AIzaSyAdZrotBEdi_ze6TBSBgvguMWsPPNNqsX0',
+  authDomain: 'agrifim-8743f.firebaseapp.com',
+  projectId: 'agrifim-8743f',
+  storageBucket: 'agrifim-8743f.firebasestorage.app',
+  messagingSenderId: '252036527234',
+  appId: '1:252036527234:web:5d9d1d8ee695f473e5b09b'
+});
+export const auth = getAuth(app);
+auth.languageCode = 'cs';
+export const db = getFirestore(app);
+
+// Stejná adresa musí být v isAdmin() ve firestore.rules
+export const ADMIN_EMAILS = ['pajulinux@gmail.com'];
+export const isAdminUser = u => !!u && u.emailVerified && ADMIN_EMAILS.includes((u.email || '').toLowerCase());
+
+export const TYPY = {
+  'velky-podnik': 'Velký zemědělský podnik',
+  'mala-farma': 'Malá farma',
+  'obchodnik': 'Obchodník'
+};
+export const KATEGORIE = ['A', 'B', 'C', 'D', 'E'];
+
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const datum = t => { const d = t?.toDate ? t.toDate() : (t ? new Date(t) : null); return d ? d.toLocaleDateString('cs-CZ') : ''; };
+export const kc = n => (Number(n) || 0).toLocaleString('cs-CZ', { maximumFractionDigits: 0 }) + ' Kč';
+
+export const chyba = e => ({
+  'auth/email-already-in-use': 'Tento e-mail už je registrovaný. Přihlaste se, nebo si nechte poslat nové heslo.',
+  'auth/invalid-email': 'E-mail nemá správný tvar.',
+  'auth/weak-password': 'Heslo je příliš slabé, použijte aspoň 8 znaků.',
+  'auth/invalid-credential': 'Nesprávný e-mail nebo heslo.',
+  'auth/wrong-password': 'Nesprávný e-mail nebo heslo.',
+  'auth/user-not-found': 'Nesprávný e-mail nebo heslo.',
+  'auth/too-many-requests': 'Příliš mnoho pokusů. Zkuste to za chvíli.',
+  'auth/popup-closed-by-user': 'Přihlašovací okno bylo zavřeno.',
+  'auth/network-request-failed': 'Chyba připojení. Zkontrolujte internet.',
+  'permission-denied': 'K této akci nemáte oprávnění.'
+}[e?.code] || ('Něco se nepovedlo: ' + (e?.message || e)));
+
+export {
+  onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification,
+  sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup,
+  doc, getDoc, setDoc, updateDoc, collection, getDocs, query, where, orderBy, serverTimestamp
+};

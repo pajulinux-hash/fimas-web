@@ -78,7 +78,7 @@ nav a:hover,nav a[aria-current]{border-color:var(--or);color:#ffd2a6}
 .part{background:#10301f;border-radius:8px;padding:14px 16px;border-left:4px solid var(--or)}
 .part b{display:block;font:700 15px Montserrat,sans-serif}
 .part small{display:block;color:#b3c7ba;font-size:13px;margin-top:4px}
-.part .pr{margin-top:10px;font:700 17px Montserrat,sans-serif;color:#ffb062;white-space:nowrap}
+.part .pr{display:block;text-decoration:none;margin-top:10px;font:700 17px Montserrat,sans-serif;color:#ffb062;white-space:nowrap}
 .note{font-size:13px;color:var(--soft);margin-top:14px}
 .dark .note{color:#a3bcab}
 /* proč */
@@ -114,7 +114,7 @@ footer{background:#0f1a14;color:#c9cfc9;font-size:15px}
     <nav aria-label="Hlavní menu">
       <a href="#top" aria-current="page">Domů</a><a href="#sortiment">Sortiment</a><a href="#stroj">Díly podle stroje</a><a href="#proc">Jak nakupovat</a><a href="#fimas">O nás</a><a href="#kontakt">Kontakt</a>
     </nav>
-    <a class="cart" href="#kontakt">Košík <b>0</b></a>
+    <a class="cart" href="ucet.html">Přihlásit / registrace</a>
   </div>
 </header>
 
@@ -157,7 +157,7 @@ footer{background:#0f1a14;color:#c9cfc9;font-size:15px}
       <button class="btn" type="submit">Zobrazit díly</button>
     </form>
     <div class="res" id="res"></div>
-    <p class="note">Náhled funkce s ukázkovými položkami a cenami. Skutečná data doplníme ze sortimentu.</p>
+    <p class="note">Náhled funkce s ukázkovými položkami. Ceny vidí registrovaní zákazníci po schválení účtu, <a href="ucet.html#registrace">zaregistrujte se</a>.</p>
   </div>
 </section>
 
@@ -192,7 +192,7 @@ footer{background:#0f1a14;color:#c9cfc9;font-size:15px}
       <div><h3>Podle OEM čísla</h3><p>Zadejte číslo z katalogu výrobce stroje a najdete odpovídající díl.</p></div>
       <div><h3>Podle stroje</h3><p>Nevíte číslo? Vyberte značku a typ, zbytek dohledáme za vás.</p></div>
       <div><h3>Poradíme</h3><p>Pošlete fotku opotřebeného dílu a pomůžeme s výběrem.</p></div>
-      <div><h3>Pro firmy i farmy</h3><p>Nákup na fakturu a individuální ceny pro stálé odběratele.</p></div>
+      <div><h3>Pro firmy i farmy</h3><p>Nákup na fakturu a individuální ceny pro stálé odběratele. <a href="ucet.html#registrace">Registrace zákazníka</a></p></div>
     </div>
   </div>
 </section>
@@ -202,7 +202,7 @@ footer{background:#0f1a14;color:#c9cfc9;font-size:15px}
     <div>
       <h2>AGRIFIM patří do skupiny FIMAS</h2>
       <p>Nový segment firmy FIMAS s.r.o. zaměřený na díly pro zpracování půdy. Sortiment právě připravujeme, první položky přibudou brzy.</p>
-      <a class="btn" href="#kontakt">Chci vědět o spuštění</a>
+      <a class="btn" href="ucet.html#registrace">Registrovat se jako zákazník</a>
     </div>
     <img class="fimlogo" src="fimas.png" alt="FIMAS s.r.o." width="900" height="403">
   </div>
@@ -249,10 +249,9 @@ footer{background:#0f1a14;color:#c9cfc9;font-size:15px}
     'Plazy a patky': [['Plaz', 'standard', 640], ['Patka plazu', 'výměnná', 380], ['Plaz zesílený', 'pro kamenité půdy', 820], ['Držák plazu', 'svařenec', 1350]],
     'Spojovací materiál': [['Radličný šroub M12', 'balení 25 ks', 290], ['Radličný šroub M14', 'balení 25 ks', 340], ['Samojistná matice', 'balení 50 ks', 210], ['Střižný šroub', 'pojistka tělesa', 45]]
   };
-  const fmt = n => n.toLocaleString('cs-CZ') + ' Kč';
   const show = () => {
     const b = document.getElementById('brand').value, g = document.getElementById('grp').value;
-    document.getElementById('res').innerHTML = sample[g].map(([n, d, p]) => `<div class="part"><b>${n}</b><small>${b} · ${d}</small><div class="pr">${fmt(p)}</div></div>`).join('');
+    document.getElementById('res').innerHTML = sample[g].map(([n, d, p]) => `<div class="part"><b>${n}</b><small>${b} · ${d}</small><a class="pr" href="ucet.html">Cena po přihlášení</a></div>`).join('');
   };
   document.getElementById('pick').addEventListener('submit', e => { e.preventDefault(); show(); });
   document.getElementById('grp').addEventListener('change', show);
