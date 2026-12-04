@@ -27,6 +27,18 @@ img{max-width:100%}
 .wrap{max-width:1240px;margin:0 auto}
 .band{padding-block:clamp(36px,5vw,72px);padding-inline:max(5vw,16px)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* srovnání opotřebení */
+.cmp{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+.cmp video{display:block;width:100%;border-radius:10px;background:#e9e7e3;aspect-ratio:16/9}
+.cmp figure{margin:0}
+.cmp figcaption{font-size:14px;color:var(--soft);margin-top:8px}
+.cmp .shots{display:grid;gap:12px}
+.cmp .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.cmp .tabs button{font:600 14px Inter,sans-serif;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 14px;cursor:pointer}
+.cmp .tabs button[aria-selected=true]{border-color:var(--or);background:var(--or);color:#fff}
+.cmp .shots img{display:block;width:100%;height:auto;border-radius:10px;background:#fff}
+.cmp ul{margin:16px 0 0;padding-left:20px}
+@media (max-width:820px){.cmp{grid-template-columns:1fr}}
 /* lišta */
 header{background:var(--gf);color:#fff;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--or);box-shadow:0 3px 0 var(--dg)}
 .bar{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);max-width:1340px;margin:0 auto}
@@ -149,6 +161,30 @@ footer{background:#0f1a14;color:#c9cfc9;font-size:15px}
   </div>
 </section>
 
+<section class="band" id="srovnani">
+  <div class="wrap">
+    <div class="head">
+      <h2>Dláto pro HORSCH: AGRIFIM vs. originál</h2>
+      <p>Porovnejte sami: nový díl AGRIFIM, opotřebovaný díl AGRIFIM a opotřebovaný originální díl HORSCH po práci v půdě.</p>
+    </div>
+    <div class="cmp">
+      <figure>
+        <video src="video/srovnani.mp4" poster="video/srovnani.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="Srovnání dláta AGRIFIM a originálního dílu HORSCH"></video>
+        <figcaption>Nový díl AGRIFIM, opotřebovaný díl AGRIFIM a opotřebovaný originální díl HORSCH.</figcaption>
+      </figure>
+      <div>
+        <div class="tabs" role="tablist" aria-label="Pohled na díl">
+          <button role="tab" aria-selected="true" data-i="1">Zepředu</button>
+          <button role="tab" aria-selected="false" data-i="2">Zezadu</button>
+          <button role="tab" aria-selected="false" data-i="3">Z boku</button>
+        </div>
+        <div class="shots"><img id="cmpimg" src="img/srovnani/dlato-1.jpg" width="1400" height="1045" loading="lazy" alt="Nový díl AGRIFIM, opotřebovaný díl AGRIFIM a opotřebovaný originální díl HORSCH, pohled zepředu"></div>
+        <p class="note">HORSCH je ochranná známka svého vlastníka. Díly AGRIFIM jsou náhradní díly kompatibilní se stroji HORSCH, nejde o originální díly HORSCH.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="band" id="proc">
   <div class="wrap">
     <div class="head"><h2>Jak u nás nakoupíte</h2></div>
@@ -228,6 +264,14 @@ footer{background:#0f1a14;color:#c9cfc9;font-size:15px}
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { hv.removeAttribute('autoplay'); hv.pause(); rb.textContent = 'Přehrát'; }
   rb.addEventListener('click', () => { if (hv.paused) { hv.play().catch(() => {}); rb.textContent = 'Pozastavit'; } else { hv.pause(); rb.textContent = 'Přehrát'; } });
 }
+</script>
+<script>
+document.querySelectorAll('#srovnani .tabs button').forEach(b=>b.addEventListener('click',()=>{
+  const pohled={1:'zepředu',2:'zezadu',3:'z boku'}[b.dataset.i];
+  document.querySelectorAll('#srovnani .tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  const im=document.getElementById('cmpimg'); im.src='img/srovnani/dlato-'+b.dataset.i+'.jpg';
+  im.alt='Nový díl AGRIFIM, opotřebovaný díl AGRIFIM a opotřebovaný originální díl HORSCH, pohled '+pohled;
+}));
 </script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));</script>
 </body>
