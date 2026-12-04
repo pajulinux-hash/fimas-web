@@ -19,7 +19,7 @@ SITE = os.environ.get('AGRIFIM_SITE', PROJECT)
 API = 'https://firebasehosting.googleapis.com/v1beta1'
 DRY = '--dry-run' in sys.argv
 HERE = os.path.dirname(os.path.abspath(__file__))
-NO_CACHE = ['/', '/index.html', '/sw.js', '/manifest.json']
+NO_CACHE = ['/', '/index.html', '/sw.js', '/manifest.json', '**/*.html', '/js/**', '/css/**']
 
 
 def token():
