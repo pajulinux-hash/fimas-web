@@ -118,7 +118,7 @@ function nastaveni() {
     e.target.disabled = true;
     try {
       await setDoc(doc(db, 'adminSettings', 'cenotvorba'), { ...nast, updatedAt: serverTimestamp() });
-      for (const p of cil) { const a = adm[p.id]; a.ceny = Object.fromEntries(CENIKY.map(k => [k, vypocet(a.nakupniCena, a.prirazky?.[k])])); }
+      for (const p of cil) { const a = adm[p.id]; a.ceny = Object.fromEntries(CENIKY.map(k => [k, cenaZNakupu(a.nakupniCena, k, a.prirazky?.[k])])); }
       await zapsatCeny(cil.map(p => p.id));
       addDoc(collection(db, 'priceHistory'), { zdroj: 'přepočet přirážek', produktu: cil.length, prirazky: nast.prirazky, at: serverTimestamp() }).catch(() => {});
       zprava(box.querySelector('#sMsg'), `Přepočítáno ${cil.length} produktů.`, 'ok'); tabulka();
