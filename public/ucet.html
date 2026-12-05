@@ -73,7 +73,7 @@
         <div class="full"><label for="gEmail">E-mail <small>(bude sloužit k přihlášení)</small></label><input id="gEmail" type="email" autocomplete="email" required></div>
         <div><label for="gPass">Heslo <small>(aspoň 8 znaků)</small></label><input id="gPass" type="password" autocomplete="new-password" minlength="8" required></div>
         <div><label for="gPass2">Heslo znovu</label><input id="gPass2" type="password" autocomplete="new-password" minlength="8" required></div>
-        <div class="full"><label class="check"><input type="checkbox" id="gSouhlas" required><span>Souhlasím se zpracováním uvedených údajů pro účely vedení zákaznického účtu a obchodní komunikace.</span></label></div>
+        <div class="full"><label class="check"><input type="checkbox" id="gSouhlas" required><span>Seznámil(a) jsem se s <a href="obchodni-podminky.html" target="_blank">obchodními podmínkami</a> a beru na vědomí <a href="ochrana-osobnich-udaju.html" target="_blank">zásady zpracování osobních údajů</a>, podle kterých budou mé údaje zpracovány pro vedení zákaznického účtu a obchodní vztah.</span></label></div>
       </div>
       <div class="msg" role="status" id="gMsg"></div>
       <div class="row"><button class="btn" type="submit">Odeslat registraci</button><a href="#prihlaseni">Už mám účet</a></div>
@@ -108,7 +108,7 @@
     </div>
   </section>
 </main>
-<footer>AGRIFIM, skupina FIMAS s.r.o. · Verze webu 1.023.AF001</footer>
+<footer>AGRIFIM, skupina FIMAS s.r.o. · <a href="obchodni-podminky.html">Obchodní podmínky</a> · <a href="ochrana-osobnich-udaju.html">Ochrana osobních údajů</a> · Verze webu 1.023.AF001</footer>
 
 <script type="module">
 import {
@@ -174,7 +174,7 @@ $('fReg').addEventListener('submit', e => {
   if (!/^\d{8}$/.test(v('gIco'))) { $('gIco').focus(); return zprava(m, 'IČO má 8 číslic.', 'err'); }
   if ($('gPass').value.length < 8) { $('gPass').focus(); return zprava(m, 'Heslo musí mít aspoň 8 znaků.', 'err'); }
   if ($('gPass').value !== $('gPass2').value) { $('gPass2').focus(); return zprava(m, 'Hesla se neshodují.', 'err'); }
-  if (!$('gSouhlas').checked) return zprava(m, 'Bez souhlasu se zpracováním údajů nemůžeme účet založit.', 'err');
+  if (!$('gSouhlas').checked) return zprava(m, 'Pro založení účtu potvrďte, že jste se seznámili s obchodními podmínkami a zásadami zpracování údajů.', 'err');
   busy(e.submitter, async () => {
     try {
       const cred = await createUserWithEmailAndPassword(auth, v('gEmail'), $('gPass').value);
@@ -182,7 +182,7 @@ $('fReg').addEventListener('submit', e => {
         email: cred.user.email, typZakaznika: typ, firma: v('gFirma'), ico: v('gIco'), dic: v('gDic'),
         ulice: v('gUlice'), mesto: v('gMesto'), psc: v('gPsc'), jmeno: v('gJmeno'), telefon: v('gTel'),
         vymeraHa: typ === 'obchodnik' ? null : (Number(v('gHa')) || null), stroje: v('gStroje'),
-        souhlasGdpr: true, emailOveren: false, createdAt: serverTimestamp()
+        souhlasGdpr: true, vopVerze: '5. 12. 2026', emailOveren: false, createdAt: serverTimestamp()
       });
       await sendEmailVerification(cred.user, navrat);
       location.hash = 'ucet';
@@ -222,7 +222,7 @@ async function ucet() {
   if (schv?.approved) {
     st.innerHTML = `<h2><span class="badge ok">Schválený zákazník</span></h2><p>Váš účet je schválený. Při prohlížení e-shopu uvidíte své ceny bez DPH.</p>${admin}`;
   } else if (schv && schv.approved === false && schv.rejected) {
-    st.innerHTML = `<h2><span class="badge no">Registrace nebyla schválena</span></h2><p>Pokud jde o omyl, ozvěte se nám na info@agrifim.cz.</p>${admin}`;
+    st.innerHTML = `<h2><span class="badge no">Registrace nebyla schválena</span></h2><p>Pokud jde o omyl, ozvěte se nám na info@fimas.cz.</p>${admin}`;
   } else {
     st.innerHTML = `<h2><span class="badge wait">Čeká na schválení</span></h2><p>Děkujeme za registraci${profil.typZakaznika ? ' (' + esc(TYPY[profil.typZakaznika]) + ')' : ''}. Vaši žádost posoudíme a ozveme se. Do té doby uvidíte sortiment bez cen.</p>${admin}`;
   }

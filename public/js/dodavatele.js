@@ -292,7 +292,7 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11px;colo
 <div class="top"><div><h1>Objednávka</h1><div>Číslo <b>${esc(o.cislo)}</b> · ze dne ${esc(czDatum(o.datum))}${o.termin ? ` · požadovaný termín dodání <b>${esc(czDatum(o.termin))}</b>` : ''}</div></div>
 <img src="${location.origin}/logo-light.png" alt="AGRIFIM" style="background:#2b2f35;padding:6px 10px;border-radius:8px"></div>
 <div class="cols">
-  <div><h3>Odběratel</h3><b>FIMAS s.r.o.</b> – divize AGRIFIM<br>agrifim.cz · info@agrifim.cz${o.dodaciAdresa ? `<h3 style="margin-top:10px">Dodací adresa</h3>${esc(o.dodaciAdresa)}` : ''}</div>
+  <div><h3>Odběratel</h3><b>FIMAS s.r.o.</b> – divize AGRIFIM<br>Žďárská 424, 592 14 Nové Veselí<br>IČO 26231646, DIČ CZ26231646<br>agrifim.cz · info@fimas.cz · +420 566 667 470${o.dodaciAdresa ? `<h3 style="margin-top:10px">Dodací adresa</h3>${esc(o.dodaciAdresa)}` : ''}</div>
   <div><h3>Dodavatel</h3><b>${esc(d.nazev)}</b><br>${esc(d.ulice || '')}${d.ulice ? '<br>' : ''}${esc([d.psc, d.mesto].filter(Boolean).join(' '))}${d.ico ? '<br>IČO ' + esc(d.ico) : ''}${d.dic ? ', DIČ ' + esc(d.dic) : ''}${d.kontakt ? '<br>' + esc(d.kontakt) : ''}</div>
 </div>
 <table><thead><tr><th>Kód dodavatele</th><th>Položka</th><th class="r">Množství</th><th class="r">Cena/j. bez DPH</th><th class="r">Celkem bez DPH</th></tr></thead><tbody>
@@ -302,7 +302,7 @@ ${bez ? `<table class="sum" style="width:auto;margin-left:auto;margin-top:10px">
 <tr><td>Celkem bez DPH</td><td class="r">${kc2(bez)}</td></tr><tr><td>DPH ${DPH * 100} %</td><td class="r">${kc2(bez * DPH)}</td></tr>
 <tr class="big"><td>Celkem s DPH</td><td class="r">${kc2(bez * (1 + DPH))}</td></tr></table>` : ''}
 ${o.poznamka ? `<div class="note">${esc(o.poznamka).replace(/\n/g, '<br>')}</div>` : ''}
-<div class="foot">Prosíme o potvrzení objednávky a termínu dodání na info@agrifim.cz.</div>
+<div class="foot">Prosíme o potvrzení objednávky a termínu dodání na info@fimas.cz.</div>
 </body></html>`);
   w.document.close();
 }
