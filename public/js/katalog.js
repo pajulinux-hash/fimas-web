@@ -198,7 +198,7 @@ async function detail(id) {
       <p style="margin:0">${sklad(p)}</p>
       <p class="pick-up"><b>Osobní odběr zdarma</b> v Novém Veselí, Po–Pá 7–15 h. <a href="#odber" data-close>Proč se vyplatí</a></p>
       ${vylepseni(p) ? `<p class="upg"><b>Vylepšeno oproti originálu:</b> ${esc(vylepseni(p))}</p>` : ''}
-      ${p.popis ? `<p>${esc(p.popis).replace(/\n/g, '<br>')}</p>` : ''}
+      ${p.popis ? `<p>${esc(vylepseni(p) ? p.popis.replace(' Oproti originálu: ' + vylepseni(p) + '.', '') : p.popis).replace(/\n/g, '<br>')}</p>` : ''}
       ${(p.stroje || []).length ? `<h3>Pasuje na stroje</h3><p style="margin:0">${(p.stroje || []).map(s => esc(typeof s === 'string' ? s : [s.znacka, s.typ].filter(Boolean).join(' '))).join('<br>')}</p>` : ''}
       <h3>Technické údaje</h3><table>${radky.map(r => `<tr><th>${esc(r[0])}</th><td>${r[2] ? r[1] : esc(r[1])}</td></tr>`).join('')}</table>
     </div></div>
