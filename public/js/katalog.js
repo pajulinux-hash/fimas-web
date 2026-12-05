@@ -55,6 +55,8 @@ async function hlavicka(u) {
 }
 
 // ---------- oblíbené ----------
+const VYL = 'Vylepšení oproti originálu';
+const vylepseni = p => (p.parametry || []).find(x => x.nazev === VYL)?.hodnota || '';
 function pripravOblibene() {
   oblibene.on(l => {
     $('favCnt').textContent = l.length || '';
@@ -134,7 +136,7 @@ function show() {
   res.innerHTML = list.slice(0, 60).map(p => `<div class="part">${srdce(p.id)}
       <a href="#produkt=${encodeURIComponent(p.id)}" data-det="${esc(p.id)}" style="text-decoration:none;color:inherit;display:block">
       ${p.maFoto ? `<img data-foto="${esc(p.id)}" alt="${esc(p.nazev)}" loading="lazy">` : ''}
-      ${(p.stitky || []).length ? `<span class="tag">${esc(p.stitky[0])}</span>` : ''}
+      ${(p.stitky || []).length ? `<span class="tag">${esc(p.stitky[0])}</span>` : vylepseni(p) ? '<span class="tag up">Vylepšeno</span>' : ''}
       <b>${esc(p.nazev)}</b>
       <small>${esc(strojeText(p.stroje))}</small>
       <span class="oem">Kód ${esc(p.kod)}${p.oem?.length ? ' · orig. ' + esc(oemText(p.oem)) : ''}</span></a>
@@ -161,7 +163,7 @@ function pripravDialog() {
 #pd th{color:var(--soft);font-weight:500;width:42%}#pd h3{margin:18px 0 8px}#pd .pr{color:var(--or2);font:800 22px Montserrat,sans-serif;margin:10px 0}
 #pd .rel{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}#pd .rel a{display:block;border:1px solid var(--line);border-radius:8px;padding:10px;text-decoration:none;font-size:14px}
 #pd .rel a:hover{border-color:var(--or)}#pd .ttl{display:flex;gap:12px;align-items:flex-start}#pd .ttl h2{flex:1}#pd .fav{position:static;flex:none;width:44px;height:44px}
-#pd .pr small{font:400 14px Inter,sans-serif;color:var(--soft)}#pd .pick-up{display:block;margin:12px 0 0;padding:10px 14px;border-radius:12px;background:#e3f1e7;color:#1d6b38;font-size:14px}#pd .pick-up a{color:inherit}@media(max-width:760px){#pd .in{grid-template-columns:minmax(0,1fr)}}`;
+#pd .pr small{font:400 14px Inter,sans-serif;color:var(--soft)}#pd .pick-up{display:block;margin:12px 0 0;padding:10px 14px;border-radius:12px;background:#e3f1e7;color:#1d6b38;font-size:14px}#pd .pick-up a{color:inherit}#pd .upg{margin:12px 0 0;padding:10px 14px;border-radius:12px;background:var(--orsoft);border:1px solid var(--orline);color:#7a3d08;font-size:15px}@media(max-width:760px){#pd .in{grid-template-columns:minmax(0,1fr)}}`;
   document.head.append(css);
   document.body.insertAdjacentHTML('beforeend', '<dialog id="pd" aria-labelledby="pdT"><button class="x" type="button" aria-label="Zavřít">✕</button><div id="pdB"></div></dialog>');
   const d = $('pd');
@@ -183,7 +185,7 @@ async function detail(id) {
     ['Kód AGRIFIM', p.kod], ['Skladové číslo FIMAS', p.skladoveCislo], ['Originální čísla', (p.oem || []).map(o => typeof o === 'string' ? o : `${o.vyrobce ? o.vyrobce + ': ' : ''}${o.cislo}`).join('<br>'), true],
     ['Jednotka', p.jednotka], ['Balení', p.baleni > 1 ? `${p.baleni} ${p.jednotka || 'ks'}` : ''], ['Minimální odběr', p.minOdber > 1 ? `${p.minOdber} ${p.jednotka || 'ks'}` : ''],
     ['Hmotnost', p.vaha ? `${String(p.vaha).replace('.', ',')} kg` : ''], ['Materiál', p.material], ['EAN', p.ean],
-    ...(p.parametry || []).map(x => [x.nazev, x.hodnota])
+    ...(p.parametry || []).filter(x => x.nazev !== VYL).map(x => [x.nazev, x.hodnota])
   ].filter(r => r[1]);
   const bezFoto = !p.maFoto && !p.video;
   B.innerHTML = `<div class="in"${bezFoto ? ' style="grid-template-columns:minmax(0,1fr)"' : ''}>
@@ -195,12 +197,13 @@ async function detail(id) {
       ${cenaHtml(p, true)}
       <p style="margin:0">${sklad(p)}</p>
       <p class="pick-up"><b>Osobní odběr zdarma</b> v Novém Veselí, Po–Pá 7–15 h. <a href="#odber" data-close>Proč se vyplatí</a></p>
+      ${vylepseni(p) ? `<p class="upg"><b>Vylepšeno oproti originálu:</b> ${esc(vylepseni(p))}</p>` : ''}
       ${p.popis ? `<p>${esc(p.popis).replace(/\n/g, '<br>')}</p>` : ''}
       ${(p.stroje || []).length ? `<h3>Pasuje na stroje</h3><p style="margin:0">${(p.stroje || []).map(s => esc(typeof s === 'string' ? s : [s.znacka, s.typ].filter(Boolean).join(' '))).join('<br>')}</p>` : ''}
       <h3>Technické údaje</h3><table>${radky.map(r => `<tr><th>${esc(r[0])}</th><td>${r[2] ? r[1] : esc(r[1])}</td></tr>`).join('')}</table>
     </div></div>
     <div style="padding:0 clamp(16px,3vw,28px) clamp(16px,3vw,28px)">
-      ${(p.srouby || []).length ? `<h3>Vhodné šrouby a spojovací materiál</h3><div class="rel">${p.srouby.map(s => { const x = produkty.find(q => q.id === s.productId); return x ? `<a href="#produkt=${encodeURIComponent(x.id)}" data-det="${esc(x.id)}"><b>${esc(s.pocet)}×</b> ${esc(x.nazev)}<br><small class="muted">${esc(x.kod)}</small></a>` : `<a><b>${esc(s.pocet)}×</b> ${esc(s.text || '')}</a>`; }).join('')}</div>` : ''}
+      ${(p.srouby || []).length ? `<h3>Vhodné šrouby a spojovací materiál</h3><div class="rel">${p.srouby.map(s => { const x = produkty.find(q => q.id === s.productId); return x ? `<a href="#produkt=${encodeURIComponent(x.id)}" data-det="${esc(x.id)}">${s.pocet ? `<b>${esc(s.pocet)}×</b> ` : ''}${esc(x.nazev)}<br><small class="muted">${esc(x.kod)}</small></a>` : `<a>${s.pocet ? `<b>${esc(s.pocet)}×</b> ` : ''}${esc(s.text || '')}</a>`; }).join('')}</div>` : ''}
       ${(p.alternativy || []).length ? `<h3>Alternativní díly</h3><div class="rel">${p.alternativy.map(odkaz).join('')}</div>` : ''}
       ${(p.souvisejici || []).length ? `<h3>Související zboží</h3><div class="rel">${p.souvisejici.map(odkaz).join('')}</div>` : ''}
     </div>`;

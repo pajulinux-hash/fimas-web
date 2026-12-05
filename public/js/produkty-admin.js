@@ -166,7 +166,7 @@ const ctiPary = (id, ka, kb) => [...root.querySelectorAll(`#${id} .pair`)].map(r
 function vyberProduktu(id, list, sPoctem) {
   const r = (x = {}) => { const p = produkty.find(q => q.id === x.productId); return `<div class="row pick" data-id="${esc(x.productId || '')}" style="flex-wrap:nowrap">
     <input list="prodList" value="${p ? esc(p.kod + ' – ' + p.nazev) : esc(x.text || '')}" placeholder="Kód nebo název produktu" style="flex:1" aria-label="Produkt">
-    ${sPoctem ? `<input type="number" min="1" step="1" value="${esc(x.pocet ?? 1)}" style="width:90px" aria-label="Počet kusů">` : ''}
+    ${sPoctem ? `<input type="number" min="1" step="1" value="${esc(x.pocet ?? '')}" placeholder="ks" style="width:90px" aria-label="Počet kusů (nepovinné)">` : ''}
     <button class="btn ghost small" type="button" data-x aria-label="Odebrat">✕</button></div>`; };
   return `<div class="stack" id="${id}">${(list || []).map(x => r(typeof x === 'string' ? { productId: x } : x)).join('')}</div>
     <button class="btn ghost small" type="button" data-add="${id}" style="margin-top:8px">+ Přidat</button><template id="${id}T">${r()}</template>`;
@@ -175,7 +175,7 @@ const ctiVyber = (id, sPoctem) => [...root.querySelectorAll(`#${id} .pick`)].map
   const i = r.querySelectorAll('input'), v = i[0].value.trim(), kod = v.split(' – ')[0];
   const p = produkty.find(q => q.kod === kod) || produkty.find(q => q.kod.toLowerCase() === v.toLowerCase());
   if (!v) return null;
-  return sPoctem ? { productId: p?.id || null, text: p ? '' : v, pocet: Number(i[1].value) || 1 } : (p?.id || null);
+  return sPoctem ? { productId: p?.id || null, text: p ? '' : v, pocet: Number(i[1].value) || null } : (p?.id || null);
 }).filter(Boolean);
 
 function formular(p, a) {
@@ -404,7 +404,7 @@ async function exportXlsx() {
       kod: p.kod, nazev: p.nazev, skupina: p.skupina, skladove_cislo_fimas: p.skladoveCislo || '', ean: p.ean || '', popis: p.popis || '',
       originalni_cisla: parujNaText(p.oem, 'vyrobce', 'cislo'), stroje: parujNaText(p.stroje, 'znacka', 'typ'), jednotka: p.jednotka || 'ks',
       baleni_ks: p.baleni ?? 1, min_odber: p.minOdber ?? 1, vaha_kg: p.vaha ?? '', material: p.material || '', parametry: parujNaText(p.parametry, 'nazev', 'hodnota'),
-      srouby: (p.srouby || []).map(s => `${produkty.find(q => q.id === s.productId)?.kod || s.text}: ${s.pocet}`).join('; '),
+      srouby: (p.srouby || []).map(s => `${produkty.find(q => q.id === s.productId)?.kod || s.text}${s.pocet ? ': ' + s.pocet : ''}`).join('; '),
       souvisejici: kodyZ(p.souvisejici), alternativy: kodyZ(p.alternativy), skladem: a.skladem ?? p.skladem ?? '', dodaci_lhuta: p.dodaciLhuta || '', stitky: (p.stitky || []).join(', '),
       aktivni: p.aktivni ? 'ano' : 'ne', zobrazit_cenu: p.zobrazitCenu === false ? 'ne' : 'ano', nakupni_cena: a.nakupniCena ?? '', dodavatel: a.dodavatel || '',
       povolene_kategorie: (a.povolene || KATEGORIE).join(',')
@@ -476,7 +476,7 @@ async function nactiSoubor(file) {
     if (s(r.originalni_cisla)) { d.oem = parujText(r.originalni_cisla, 'vyrobce', 'cislo'); d.oemText = oemText(d.oem); }
     if (s(r.stroje)) { d.stroje = parujText(r.stroje, 'znacka', 'typ'); d.znacky = [...new Set(d.stroje.map(x => x.znacka).filter(Boolean))]; }
     if (s(r.parametry)) d.parametry = parujText(r.parametry, 'nazev', 'hodnota');
-    if (s(r.srouby)) d.srouby = parujText(r.srouby, 'kod', 'pocet').map(x => { const pid = kody.get(String(x.kod).toLowerCase()); return { productId: pid || null, text: pid ? '' : x.kod, pocet: cislo(x.pocet) || 1 }; });
+    if (s(r.srouby)) d.srouby = parujText(r.srouby, 'kod', 'pocet').map(x => { const pid = kody.get(String(x.kod).toLowerCase()); return { productId: pid || null, text: pid ? '' : x.kod, pocet: cislo(x.pocet) }; });
     if (s(r.souvisejici)) d.souvisejici = naId(r.souvisejici);
     if (s(r.alternativy)) d.alternativy = naId(r.alternativy);
     if (s(r.stitky)) d.stitky = s(r.stitky).split(/[,;]+/).map(x => x.trim()).filter(Boolean);
