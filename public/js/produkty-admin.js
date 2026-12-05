@@ -7,7 +7,7 @@
 // productImages/{id}       hlavní fotka (pro katalog); productImages/{id}/fotky/{n} galerie
 // adminSettings/cenotvorba výchozí přirážky kategorií a zaokrouhlení
 import {
-  db, esc, kc, chyba, KATEGORIE, SKUPINY, ZNACKY, idZKodu,
+  db, esc, kc, chyba, KATEGORIE, SKUPINY, ZNACKY, idZKodu, nazevKat, NAZVY_KATEGORII,
   doc, getDoc, setDoc, deleteDoc, collection, getDocs, serverTimestamp, writeBatch, addDoc, deleteField
 } from './fb.js';
 
@@ -17,7 +17,7 @@ const JEDNOTKY = ['ks', 'pár', 'sada', 'bal', 'kg', 'm'];
 const STITKY = ['novinka', 'akce', 'výprodej', 'doporučujeme'];
 const MAX_FOTEK = 8;
 const VYCHOZI = { prirazky: { A: 25, B: 30, C: 35, D: 40, E: 45, public: 60 }, zaokrouhleni: 1 };
-const NAZEV_CEN = k => k === 'public' ? 'Koncová' : 'Kategorie ' + k;
+const NAZEV_CEN = k => k === 'public' ? nazevKat(k) : 'Kategorie ' + nazevKat(k);
 
 let root, produkty = [], adm = {}, nast = VYCHOZI, vybrany = null, novy = false, karta = null;
 const $ = s => root.querySelector(s);
@@ -46,7 +46,7 @@ export function initProdukty(el) {
     <div class="card stack" id="pImpBox" hidden></div>
     <div class="card scroll" style="margin-top:14px">
       <table>
-        <thead><tr><th>Kód</th><th>Název</th><th>Skupina</th><th class="r">Nákup</th><th class="r">Kat. A</th><th>Cena</th><th>Stav</th></tr></thead>
+        <thead><tr><th>Kód</th><th>Název</th><th>Skupina</th><th class="r">Nákup</th><th class="r">VIP</th><th>Cena</th><th>Stav</th></tr></thead>
         <tbody id="pTab"></tbody>
       </table>
       <p class="muted" id="pPrazdne" hidden>Zatím žádné produkty. Založte první, nebo je nahrajte z Excelu.</p>
@@ -238,15 +238,15 @@ function formular(p, a) {
             <div><label for="fDvt">Dodavatel <small>(interní)</small></label><input id="fDvt" value="${esc(a.dodavatel || '')}"></div>
           </div>
           <div class="scroll"><table><thead><tr><th>Kat.</th><th>Přirážka %</th><th class="r">Cena bez DPH</th><th class="r">Marže</th><th>Vidí</th></tr></thead><tbody>
-            ${CENIKY.map(k => `<tr style="cursor:default"><td style="white-space:nowrap"><b>${k === 'public' ? 'Koncová' : k}</b></td>
+            ${CENIKY.map(k => `<tr style="cursor:default"><td style="white-space:nowrap"><b>${esc(nazevKat(k))}</b></td>
               <td><input id="fPr_${k}" type="number" step="0.1" value="${esc(a.prirazky?.[k] ?? '')}" placeholder="${esc(nast.prirazky[k])}" style="width:80px;min-height:38px" aria-label="Přirážka ${NAZEV_CEN(k)}"></td>
               <td class="r"><input id="fC_${k}" type="number" min="0" step="0.01" value="${esc(a.ceny?.[k] ?? '')}" style="width:110px;min-height:38px" aria-label="Cena ${NAZEV_CEN(k)}"></td>
               <td class="r muted" id="fM_${k}" style="white-space:nowrap"></td>
-              <td>${k === 'public' ? `<input type="checkbox" id="fPov_public"${a.zobrazitKoncovou ? ' checked' : ''} aria-label="Zobrazit koncovou cenu veřejně" style="width:20px;min-height:20px">` : `<input type="checkbox" id="fPov_${k}"${pov.includes(k) ? ' checked' : ''} aria-label="Kategorie ${k} vidí cenu" style="width:20px;min-height:20px">`}</td></tr>`).join('')}
+              <td>${k === 'public' ? `<input type="checkbox" id="fPov_public"${a.zobrazitKoncovou ? ' checked' : ''} aria-label="Zobrazit koncovou cenu veřejně" style="width:20px;min-height:20px">` : `<input type="checkbox" id="fPov_${k}"${pov.includes(k) ? ' checked' : ''} aria-label="Kategorie ${esc(nazevKat(k))} vidí cenu" style="width:20px;min-height:20px">`}</td></tr>`).join('')}
           </tbody></table></div>
           <div class="row"><button class="btn ghost small" type="button" id="fPrep">Přepočítat z nákupní ceny</button></div>
           <label class="check"><input type="checkbox" id="fZob"${p.zobrazitCenu !== false ? ' checked' : ''}><span>Zobrazovat cenu zákazníkům <small class="muted">(vypnuto = „Cena na dotaz“ pro všechny)</small></span></label>
-          <p class="muted" style="margin:0;font-size:13px">Sloupec „Vidí“: které cenové kategorie cenu uvidí. Koncová cena se zatím veřejně nezobrazuje, dokud ji nezapneme pro celý web.</p>
+          <p class="muted" style="margin:0;font-size:13px">Sloupec „Vidí“: které cenové kategorie cenu uvidí. Cena pro koncového zákazníka se zatím veřejně nezobrazuje, dokud ji nezapneme pro celý web.</p>
 
           <h3>Zobrazení</h3>
           <div class="row">${STITKY.map(s => `<label class="check" style="margin:0"><input type="checkbox" name="stitek" value="${esc(s)}"${(p.stitky || []).includes(s) ? ' checked' : ''}><span>${esc(s)}</span></label>`).join('')}</div>
@@ -423,8 +423,8 @@ async function exportXlsx() {
     ['parametry', 'Parametr: hodnota; …   (např. Šířka: 80 mm; Tloušťka: 12 mm)'], ['srouby', 'Kód šroubu: počet kusů; …   (např. SR-M12x40: 2; MAT-M12: 2)'],
     ['souvisejici, alternativy', 'Kódy produktů oddělené čárkou'], ['stitky', STITKY.join(', ')], ['aktivni, zobrazit_cenu', 'ano / ne'],
     ['nakupni_cena', 'Nákupní cena bez DPH (vidí jen admin). Když jsou ceny prázdné, dopočítají se podle přirážek z Cenotvorby.'],
-    ['cena_A … cena_E, koncova_cena', 'Prodejní ceny bez DPH. Prázdná buňka = beze změny (nebo dopočet z nákupní ceny).'],
-    ['povolene_kategorie', 'Které kategorie cenu vidí, např. A,B,C (prázdné = všechny)'], ['', 'Obrázky se do Excelu nepřenášejí, přidávají se v kartě produktu.']]);
+    ['cena_A … cena_E, koncova_cena', 'Prodejní ceny bez DPH. Prázdná buňka = beze změny (nebo dopočet z nákupní ceny). Sloupce mají interní kódy: ' + Object.entries(NAZVY_KATEGORII).map(([k, n]) => (k === 'public' ? 'koncova_cena' : 'cena_' + k) + ' = ' + n).join(', ')],
+    ['povolene_kategorie', 'Které kategorie cenu vidí, interními kódy, např. A,B,C = VIP, A+, A (prázdné = všechny)'], ['', 'Obrázky se do Excelu nepřenášejí, přidávají se v kartě produktu.']]);
   nap['!cols'] = [{ wch: 26 }, { wch: 100 }];
   XLSX.utils.book_append_sheet(wb, nap, 'Nápověda');
   XLSX.writeFile(wb, `agrifim-produkty-${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -498,7 +498,7 @@ async function nactiSoubor(file) {
   const nov = plan.filter(p => p.novy).length, cen = plan.reduce((x, p) => x + p.cen, 0);
   zprava(m, plan.length ? `Připraveno: ${plan.length} produktů (${nov} nových, ${plan.length - nov} úprav), ${cen} cen.` : 'V souboru jsem nenašel žádné produkty.', plan.length ? 'ok' : 'err');
   $('#iPrev').innerHTML = (chyby.length ? `<div class="msg err" style="margin-top:10px">${chyby.slice(0, 30).map(esc).join('<br>')}${chyby.length > 30 ? '<br>…' : ''}</div>` : '') +
-    (plan.length ? `<div class="scroll" style="max-height:320px;margin-top:10px"><table><thead><tr><th>Kód</th><th>Název</th><th></th><th class="r">Nákup</th>${KATEGORIE.map(k => `<th class="r">${k}</th>`).join('')}</tr></thead><tbody>${plan.slice(0, 200).map(p => `<tr style="cursor:default"><td>${esc(p.data.kod)}</td><td>${esc(p.data.nazev ?? produkty.find(x => x.id === p.id)?.nazev ?? '')}</td><td>${p.novy ? '<span class="badge ok">nový</span>' : '<span class="badge wait">úprava</span>'}</td><td class="r">${p.adm.nakupniCena ?? ''}</td>${KATEGORIE.map(k => `<td class="r">${p.adm.ceny[k] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    (plan.length ? `<div class="scroll" style="max-height:320px;margin-top:10px"><table><thead><tr><th>Kód</th><th>Název</th><th></th><th class="r">Nákup</th>${KATEGORIE.map(k => `<th class="r">${esc(nazevKat(k))}</th>`).join('')}</tr></thead><tbody>${plan.slice(0, 200).map(p => `<tr style="cursor:default"><td>${esc(p.data.kod)}</td><td>${esc(p.data.nazev ?? produkty.find(x => x.id === p.id)?.nazev ?? '')}</td><td>${p.novy ? '<span class="badge ok">nový</span>' : '<span class="badge wait">úprava</span>'}</td><td class="r">${p.adm.nakupniCena ?? ''}</td>${KATEGORIE.map(k => `<td class="r">${p.adm.ceny[k] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
      <div class="row" style="margin-top:12px"><button class="btn" type="button" id="iGo">Nahrát ${plan.length} produktů</button></div>` : '');
   $('#iGo')?.addEventListener('click', e => zapsat(e.target, plan, file.name));
 }

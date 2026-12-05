@@ -3,7 +3,7 @@
 //                 platnostDo, fixDo, poznamka, status: koncept|odeslana|prijata|odmitnuta, zafixovano, createdAt, sentAt, respondedAt }
 // customerPrices/{uid}/items/{productId} = { price, validFrom, validTo, offerId?, offerCislo?, updatedAt }
 import {
-  db, esc, kc, chyba, TYPY, KATEGORIE,
+  db, esc, kc, chyba, TYPY, KATEGORIE, nazevKat,
   doc, getDoc, setDoc, deleteDoc, collection, getDocs, serverTimestamp, writeBatch, addDoc
 } from './fb.js';
 
@@ -123,7 +123,7 @@ async function cenaPro(uid, productId) {
   const z = zak.find(x => x.uid === uid);
   try { const f = (await getDoc(doc(db, 'customerPrices', uid, 'items', productId))).data(); if (platnaFix(f)) return { cena: f.price, zdroj: 'fixní' }; } catch {}
   const g = z?.approval?.priceGroup;
-  if (g && ceniky[g]?.[productId] != null) return { cena: ceniky[g][productId], zdroj: 'kategorie ' + g };
+  if (g && ceniky[g]?.[productId] != null) return { cena: ceniky[g][productId], zdroj: 'kategorie ' + nazevKat(g) };
   return { cena: null, zdroj: '' };
 }
 
@@ -254,8 +254,8 @@ export async function fixniCeny(el, z) {
   let items = polozky.docs.map(d => ({ id: d.id, ...d.data() }));
   const g = z.approval?.priceGroup;
   const kreslit = (msg = '', typ = '') => {
-    el.innerHTML = `<h3>Fixní ceny zákazníka <small class="muted">(mají přednost před kategorií${g ? ' ' + esc(g) : ''})</small></h3>
-      ${items.length ? `<div class="scroll"><table><thead><tr><th>Produkt</th><th class="r">Fixní cena</th><th class="r">Kat. ${esc(g || '–')}</th><th>Platí</th><th></th></tr></thead><tbody>
+    el.innerHTML = `<h3>Fixní ceny zákazníka <small class="muted">(mají přednost před kategorií${g ? ' ' + esc(nazevKat(g)) : ''})</small></h3>
+      ${items.length ? `<div class="scroll"><table><thead><tr><th>Produkt</th><th class="r">Fixní cena</th><th class="r">Kat. ${esc(g ? nazevKat(g) : '–')}</th><th>Platí</th><th></th></tr></thead><tbody>
       ${items.map(it => { const p = kat.produkty.find(x => x.id === it.id); const k = g ? kat.ceniky[g][it.id] : null; return `<tr style="cursor:default"><td><b>${esc(p?.kod || it.kod || it.id)}</b> ${esc(p?.nazev || it.nazev || '')}${it.offerCislo ? `<br><small class="muted">z nabídky ${esc(it.offerCislo)}</small>` : ''}</td>
         <td class="r" style="white-space:nowrap">${kc(it.price)}</td><td class="r muted" style="white-space:nowrap">${k != null ? kc(k) : '–'}</td>
         <td style="white-space:nowrap">${it.validFrom ? esc(czDatum(it.validFrom)) : ''} – ${it.validTo ? esc(czDatum(it.validTo)) : 'bez omezení'}${platnaFix(it) ? '' : ' <span class="badge no">neplatí</span>'}</td>

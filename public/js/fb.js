@@ -31,6 +31,9 @@ export const TYPY = {
   'obchodnik': 'Obchodník'
 };
 export const KATEGORIE = ['A', 'B', 'C', 'D', 'E'];
+// Zobrazované názvy cenových kategorií (Pavel 5. 12. 2026). Interní kódy A–E a 'public' zůstávají v databázi i v Excelu.
+export const NAZVY_KATEGORII = { A: 'VIP', B: 'A+', C: 'A', D: 'B', E: 'C', public: 'Koncový zákazník' };
+export const nazevKat = k => NAZVY_KATEGORII[k] ?? k;
 
 // Skupiny sortimentu (stejné jako dlaždice na úvodní stránce) a značky strojů
 export const SKUPINY = ['Radlice', 'Odhrnovačky a lišty', 'Hroty a dláta', 'Plazy a patky', 'Disky podmítačů', 'Radličky kypřičů', 'Spojovací materiál'];

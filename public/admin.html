@@ -97,7 +97,7 @@
 
 <script type="module">
 import {
-  auth, db, isAdminUser, TYPY, KATEGORIE, esc, datum, kc, chyba,
+  auth, db, isAdminUser, TYPY, KATEGORIE, nazevKat, esc, datum, kc, chyba,
   onAuthStateChanged, signInWithEmailAndPassword, signOut, GoogleAuthProvider, signInWithPopup,
   doc, getDoc, setDoc, collection, getDocs, serverTimestamp
 } from './js/fb.js';
@@ -190,7 +190,7 @@ function prehled() {
   bary($('bMesice'), mes);
   $('bMesiceNote').textContent = obj.length ? '' : 'Zatím žádné objednávky. Statistika se začne plnit, jakmile spustíme košík a objednávky.';
   bary($('bTypy'), Object.entries(TYPY).map(([k, n]) => [n, zak.filter(z => z.typZakaznika === k).length]));
-  bary($('bKat'), KATEGORIE.map(k => ['Kategorie ' + k, zak.filter(z => z.approval?.approved && z.approval.priceGroup === k).length]));
+  bary($('bKat'), KATEGORIE.map(k => ['Kategorie ' + nazevKat(k), zak.filter(z => z.approval?.approved && z.approval.priceGroup === k).length]));
 }
 
 function seznam() {
@@ -199,7 +199,7 @@ function seznam() {
   $('tPrazdne').hidden = rows.length > 0;
   $('tZak').innerHTML = rows.map(z => `<tr data-uid="${esc(z.uid)}" tabindex="0" aria-selected="${z.uid === vybrany}">
     <td>${esc(datum(z.createdAt))}</td><td><b>${esc(z.firma || '(bez názvu)')}</b><br><small class="muted">${esc(z.mesto || '')}${z.ico ? ' · IČO ' + esc(z.ico) : ''}</small></td>
-    <td>${esc(TYPY[z.typZakaznika] || '')}</td><td>${STAV[stav(z)]}</td><td>${z.approval?.approved ? `<span class="grp">${esc(z.approval.priceGroup)}</span>` : ''}</td></tr>`).join('');
+    <td>${esc(TYPY[z.typZakaznika] || '')}</td><td>${STAV[stav(z)]}</td><td>${z.approval?.approved ? `<span class="grp">${esc(nazevKat(z.approval.priceGroup))}</span>` : ''}</td></tr>`).join('');
 }
 $('fStav').addEventListener('change', seznam);
 $('fHledat').addEventListener('input', seznam);
@@ -228,7 +228,7 @@ function detail(uid) {
       <h3>Schválení a cenová hladina</h3>
       <div class="grid2">
         <div><label for="dStav">Stav</label><select id="dStav"><option value="ceka"${s === 'ceka' ? ' selected' : ''}>Čeká na schválení</option><option value="schvalen"${s === 'schvalen' ? ' selected' : ''}>Schválit</option><option value="zamitnut"${s === 'zamitnut' ? ' selected' : ''}>Zamítnout</option></select></div>
-        <div><label for="dKat">Cenová kategorie</label><select id="dKat"><option value="">– vyberte –</option>${KATEGORIE.map(x => `<option${x === z.approval?.priceGroup ? ' selected' : ''}>${x}</option>`).join('')}</select></div>
+        <div><label for="dKat">Cenová kategorie</label><select id="dKat"><option value="">– vyberte –</option>${KATEGORIE.map(x => `<option value="${x}"${x === z.approval?.priceGroup ? ' selected' : ''}>${esc(nazevKat(x))}</option>`).join('')}</select></div>
       </div>
       <h3>Interní karta <small class="muted">(zákazník ji nevidí)</small></h3>
       <div class="grid2">
@@ -273,7 +273,7 @@ async function oblibeneZakaznika(uid) {
 async function ulozit(e, z) {
   e.preventDefault();
   const m = $('dMsg'), st = $('dStav').value, kat = $('dKat').value;
-  if (st === 'schvalen' && !kat) { $('dKat').focus(); return zprava(m, 'Ke schválení vyberte cenovou kategorii A až E.', 'err'); }
+  if (st === 'schvalen' && !kat) { $('dKat').focus(); return zprava(m, 'Ke schválení vyberte cenovou kategorii (VIP, A+, A, B nebo C).', 'err'); }
   const btn = e.submitter; btn.disabled = true;
   const approval = { approved: st === 'schvalen', rejected: st === 'zamitnut', priceGroup: kat || null, updatedAt: serverTimestamp() };
   if (st === 'schvalen' && !z.approval?.approved) approval.approvedAt = serverTimestamp();
