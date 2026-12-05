@@ -10,6 +10,11 @@ let produkty = [], cenik = null, vlastni = {}, stav = 'host', jenOblibene = fals
 const nahledy = new Map();
 const kc = n => n.toLocaleString('cs-CZ', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' Kč';
 const oemText = o => (o || []).map(x => typeof x === 'string' ? x : [x.vyrobce, x.cislo].filter(Boolean).join(' ')).join(', ');
+// Značky dílu = značky strojů + výrobci z originálních čísel (Bednar, Farmet, Zunhammer…); bez univerzálních
+const znackyDilu = p => [...new Set([...(p.znacky || []), ...(p.stroje || []).map(x => x?.znacka), ...(p.oem || []).map(x => x?.vyrobce)]
+  .filter(Boolean).map(x => String(x).trim()).filter(x => x && !/^univerz/i.test(x)))];
+// Hledání bez ohledu na diakritiku a velikost písmen (Vaderstad = Väderstad, Kockerling = Köckerling)
+const bezDiak = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const strojeText = s => (s || []).map(x => typeof x === 'string' ? x : [x.znacka, x.typ].filter(Boolean).join(' ')).join(', ');
 const dnes = () => new Date().toISOString().slice(0, 10);
 
@@ -22,7 +27,8 @@ async function start() {
   onAuthStateChanged(auth, hlavicka);
   if (!produkty.length) return;               // dokud nejsou produkty, zůstává ukázka
 
-  $('brand').innerHTML = '<option value="">Všechny značky</option>' + ZNACKY.map(b => `<option>${esc(b)}</option>`).join('');
+  const vsechnyZnacky = [...new Set(produkty.flatMap(znackyDilu))].sort((x, y) => x.localeCompare(y, 'cs'));
+  $('brand').innerHTML = '<option value="">Všechny značky</option>' + vsechnyZnacky.map(b => `<option>${esc(b)}</option>`).join('');
   $('grp').innerHTML = '<option value="">Všechny skupiny</option>' + SKUPINY.map(g => `<option>${esc(g)}</option>`).join('');
   $('type').closest('div').innerHTML = '<label for="type">Stroj nebo originální číslo</label><input id="type" type="search" placeholder="např. Terrano, 23001234"">';
   $('type').addEventListener('input', () => window.agriShow());
@@ -123,12 +129,12 @@ const naSklade = p => p.naSklade ?? (p.skladem > 0);
 const sklad = p => naSklade(p) ? '<span class="stock">Skladem</span>' : p.dodaciLhuta ? `Dodání ${esc(p.dodaciLhuta)}` : '';
 
 function show() {
-  const b = $('brand').value, g = $('grp').value, q = (($('type').value || '') + ' ' + ($('q').value || '')).trim().toLowerCase();
+  const b = $('brand').value, g = $('grp').value, q = bezDiak((($('type').value || '') + ' ' + ($('q').value || '')).trim());
   const fav = oblibene.list();
   $('favBar').hidden = !jenOblibene; $('favBack').hidden = false;
   if (jenOblibene) $('favBarTxt').textContent = fav.length ? `Vaše oblíbené díly (${fav.length}).${oblibene.prihlasen() ? '' : ' Přihlaste se a seznam se vám uloží do účtu.'}` : 'Zatím nemáte žádné oblíbené díly. Přidáte je kliknutím na srdíčko u dílu.';
-  const list = produkty.filter(p => (!jenOblibene || fav.includes(p.id)) && (!b || (p.znacky || []).includes(b)) && (!g || p.skupina === g) &&
-    (!q || q.split(/\s+/).every(w => [p.kod, p.nazev, oemText(p.oem), strojeText(p.stroje), p.popis, p.skladoveCislo, p.material].join(' ').toLowerCase().includes(w))))
+  const list = produkty.filter(p => (!jenOblibene || fav.includes(p.id)) && (!b || znackyDilu(p).includes(b)) && (!g || p.skupina === g) &&
+    (!q || q.split(/\s+/).every(w => bezDiak([p.kod, p.nazev, oemText(p.oem), (p.oem || []).map(o => String(o?.cislo ?? o).replace(/[^0-9a-z]/gi, '')).join(' '), strojeText(p.stroje), p.popis, p.skladoveCislo, p.material, p.skupina, (p.parametry || []).map(x => x.hodnota).join(' ')].join(' ')).includes(w))))
     .sort((x, y) => String(x.nazev).localeCompare(String(y.nazev), 'cs'));
   const res = $('res');
   if (!list.length && jenOblibene) { res.innerHTML = ''; return; }

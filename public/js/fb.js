@@ -34,7 +34,7 @@ export const KATEGORIE = ['A', 'B', 'C', 'D', 'E'];
 
 // Skupiny sortimentu (stejné jako dlaždice na úvodní stránce) a značky strojů
 export const SKUPINY = ['Radlice', 'Odhrnovačky a lišty', 'Hroty a dláta', 'Plazy a patky', 'Disky podmítačů', 'Radličky kypřičů', 'Spojovací materiál'];
-export const ZNACKY = ['Lemken', 'Kverneland', 'Pöttinger', 'Kuhn', 'Amazone', 'Horsch', 'Väderstad', 'Vogel & Noot'];
+export const ZNACKY = ['Amazone', 'Bednar', 'Farmet', 'Horsch', 'Köckerling', 'Kuhn', 'Kverneland', 'Lemken', 'Opall-agri', 'PHX', 'Pöttinger', 'Väderstad', 'Vogel & Noot', 'Zunhammer'];
 // ID dokumentu z kódu produktu (Firestore nesmí mít v ID lomítko)
 export const idZKodu = kod => String(kod).trim().replace(/[\/\s#?]+/g, '-').slice(0, 120);
 
