@@ -6,7 +6,7 @@
 <title>Můj účet | AGRIFIM – díly na zpracování půdy</title>
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#23262b">
+<meta name="theme-color" content="#2b2f35">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="css/ucet.css">
@@ -87,6 +87,7 @@
     <div class="stack">
       <div class="card stack" id="uStav"></div>
       <div class="card stack" id="uNab" hidden></div>
+      <div class="card stack favs" id="uFav"><h2>Oblíbené díly</h2><p class="muted">Načítám…</p></div>
       <form class="card stack" id="fProfil" novalidate>
         <h2>Údaje o firmě</h2>
         <div class="grid2">
@@ -117,6 +118,7 @@ import {
   collection, getDocs, query, where, kc
 } from './js/fb.js';
 import { tisk, soucet, czDatum, STAVY } from './js/nabidky.js';
+import { oblibene } from './js/oblibene.js';
 
 const $ = id => document.getElementById(id);
 const navrat = { url: location.origin + '/ucet.html' };
@@ -215,6 +217,7 @@ async function ucet() {
   let schv = null;
   try { const s = await getDoc(doc(db, 'approvals', user.uid)); schv = s.exists() ? s.data() : null; } catch {}
   mojeNabidky();
+  mojeOblibene();
   const admin = isAdminUser(user) ? '<p><a class="btn" href="admin.html">Otevřít administraci</a></p>' : '';
   if (schv?.approved) {
     st.innerHTML = `<h2><span class="badge ok">Schválený zákazník</span></h2><p>Váš účet je schválený. Při prohlížení e-shopu uvidíte své ceny bez DPH.</p>${admin}`;
@@ -259,6 +262,32 @@ async function mojeNabidky() {
   box.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => odpoved(b.dataset.ok, 'prijata', b));
   box.querySelectorAll('[data-no]').forEach(b => b.onclick = () => odpoved(b.dataset.no, 'odmitnuta', b));
   box.querySelectorAll('[data-pdf]').forEach(b => b.onclick = () => tisk(list.find(o => o.id === b.dataset.pdf)));
+}
+
+// Oblíbené díly: seznam s odkazem na detail dílu v e-shopu
+let favOdhlas = null;
+const favCache = new Map();
+async function mojeOblibene() {
+  const box = $('uFav');
+  await oblibene.ready();
+  favOdhlas?.();
+  favOdhlas = oblibene.on(async ids => {
+    const nove = ids.filter(id => !favCache.has(id));
+    await Promise.all(nove.map(async id => {
+      try {
+        const [p, f] = await Promise.all([getDoc(doc(db, 'products', id)), getDoc(doc(db, 'productImages', id)).catch(() => null)]);
+        favCache.set(id, p.exists() ? { id, ...p.data(), foto: f?.data()?.data || '' } : null);
+      } catch { favCache.set(id, null); }
+    }));
+    const list = ids.map(id => favCache.get(id)).filter(Boolean);
+    box.innerHTML = '<h2>Oblíbené díly</h2>' + (list.length
+      ? `<p class="muted" style="margin:0">Díly, které jste si v e-shopu označili srdíčkem. Kliknutím otevřete detail.</p><ul>${list.map(p => `<li>
+          ${p.foto ? `<img src="${p.foto}" alt="">` : ''}
+          <a href="/#produkt=${encodeURIComponent(p.id)}"><b>${esc(p.nazev)}</b><br><small class="muted">Kód ${esc(p.kod)}${p.skupina ? ' · ' + esc(p.skupina) : ''}</small></a>
+          <button class="btn ghost small" type="button" data-unfav="${esc(p.id)}" aria-label="Odebrat ${esc(p.nazev)} z oblíbených">Odebrat</button></li>`).join('')}</ul>`
+      : '<p class="muted" style="margin:0">Zatím nemáte žádné oblíbené díly. V <a href="/#stroj">e-shopu</a> je přidáte kliknutím na srdíčko u dílu.</p>');
+    box.querySelectorAll('[data-unfav]').forEach(b => b.onclick = () => oblibene.remove(b.dataset.unfav));
+  });
 }
 
 $('fProfil').addEventListener('submit', e => {

@@ -1,7 +1,7 @@
 // AGRIFIM – service worker
 // Při aktivaci smaže staré mezipaměti; stránky (HTML) a JSON načítá vždy ze sítě, obrázky a statické soubory
 // z mezipaměti s aktualizací na pozadí. Cizí domény (Firebase, Tawk.to, CDN) neobsluhuje.
-const CACHE_NAME = 'agrifim-v2';
+const CACHE_NAME = 'agrifim-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
 

@@ -41,6 +41,14 @@ Po nasazení, když se změna neukáže: Cloudflare → Caching → Purge Everyt
 - Interní karta zákazníka (`customerAdmin`): bonita, platební morálka, splatnost, limit – vidí jen admin.
 - Admin: pajulinux@gmail.com (ověřený e-mail).
 
+## Oblíbené, sklad, odběr, dodavatelé (2026-12-05)
+
+- Oblíbené díly: srdíčko u dílu, seznam v liště („Oblíbené“) a v účtu zákazníka. Nepřihlášenému se drží v prohlížeči, po přihlášení se uloží do `favorites/{uid}`. Admin je vidí v kartě zákazníka.
+- Sklad: počet kusů je jen v `productAdmin/{id}.skladem`, zákazník vidí `products/{id}.naSklade` (Skladem ano/ne).
+- Doprava: sekce „Přijeďte si pro díly“ (osobní odběr zdarma), vlastní rozvoz nemáme.
+- Admin → Objednávky dodavatelům: adresář `suppliers`, objednávky `supplierOrders` (OD{rok}-001), tisk/PDF, e-mail, naskladnění přičte kusy do `productAdmin.skladem`.
+- Po nasazení nahrát i pravidla: `firebase deploy --only firestore:rules`.
+
 ## Zásady
 
 - Hesla a klíče nikdy do repozitáře ani do chatu, jen do Secret Manageru.

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Administrace | AGRIFIM</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#23262b">
+<meta name="theme-color" content="#2b2f35">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="css/ucet.css">
@@ -43,6 +43,7 @@
       <button role="tab" aria-selected="false" data-t="zakaznici" type="button">Zákazníci <span class="badge wait" id="cntWait" hidden></span></button>
       <button role="tab" aria-selected="false" data-t="produkty" type="button">Produkty a ceníky</button>
       <button role="tab" aria-selected="false" data-t="nabidky" type="button">Nabídky</button>
+      <button role="tab" aria-selected="false" data-t="dodavatele" type="button">Objednávky dodavatelům</button>
     </div>
 
     <!-- Přehled -->
@@ -61,6 +62,9 @@
         </div>
       </div>
     </div>
+
+    <!-- Objednávky dodavatelům -->
+    <div id="t-dodavatele" hidden></div>
 
     <!-- Nabídky -->
     <div id="t-nabidky" hidden></div>
@@ -94,7 +98,7 @@
 import {
   auth, db, isAdminUser, TYPY, KATEGORIE, esc, datum, kc, chyba,
   onAuthStateChanged, signInWithEmailAndPassword, signOut, GoogleAuthProvider, signInWithPopup,
-  doc, setDoc, collection, getDocs, serverTimestamp
+  doc, getDoc, setDoc, collection, getDocs, serverTimestamp
 } from './js/fb.js';
 
 const $ = id => document.getElementById(id);
@@ -129,7 +133,7 @@ $('fLogin').addEventListener('submit', async e => {
 let nabMod = null;
 async function prepni(t, proZakaznika) {
   document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.t === t));
-  for (const x of ['prehled', 'zakaznici', 'produkty', 'nabidky']) $('t-' + x).hidden = x !== t;
+  for (const x of ['prehled', 'zakaznici', 'produkty', 'nabidky', 'dodavatele']) $('t-' + x).hidden = x !== t;
   if (t === 'nabidky') {
     if (!nabMod) { nabMod = await import('./js/nabidky.js'); await nabMod.initNabidky($('t-nabidky'), zak, proZakaznika); }
     else if (proZakaznika) nabMod.novaPro(proZakaznika);
@@ -138,6 +142,10 @@ async function prepni(t, proZakaznika) {
 document.addEventListener('nova-nabidka', e => prepni('nabidky', e.detail));
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
   prepni(b.dataset.t);
+  if (b.dataset.t === 'dodavatele' && !$('t-dodavatele').dataset.ok) {
+    $('t-dodavatele').dataset.ok = 1;
+    import('./js/dodavatele.js').then(m => m.initDodavatele($('t-dodavatele'))).catch(err => { $('t-dodavatele').innerHTML = `<p class="msg err">${esc(chyba(err))}</p>`; });
+  }
   if (b.dataset.t === 'produkty' && !$('t-produkty').dataset.ok) {
     $('t-produkty').dataset.ok = 1;
     import('./js/produkty-admin.js').then(m => m.initProdukty($('t-produkty'))).catch(err => { $('t-produkty').innerHTML = `<p class="msg err">${esc(chyba(err))}</p>`; });
@@ -233,6 +241,7 @@ function detail(uid) {
       <div class="row"><button class="btn" type="submit">Uložit</button>${k.updatedAt ? `<span class="muted">Naposledy upraveno ${esc(datum(k.updatedAt))}</span>` : ''}</div>
     </form>
     <div class="stack" id="fixCeny"></div>
+    <div class="stack" id="zFav"></div>
     <h3>Odběr zákazníka</h3>
     <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin:0">
       <div class="kpi"><b>${jeho.length}</b><span>objednávek</span></div>
@@ -241,7 +250,23 @@ function detail(uid) {
     </div>`;
   $('fDet').addEventListener('submit', e => ulozit(e, z));
   if (z.approval?.approved) import('./js/nabidky.js').then(m => m.fixniCeny($('fixCeny'), z));
+  oblibeneZakaznika(z.uid);
   if (matchMedia('(max-width:860px)').matches) $('detail').scrollIntoView({ behavior: 'smooth' });
+}
+
+// Oblíbené díly zákazníka (označil si je srdíčkem) – tip pro nabídku
+async function oblibeneZakaznika(uid) {
+  const el = $('zFav');
+  try {
+    const ids = (await getDoc(doc(db, 'favorites', uid))).data()?.items || [];
+    if (vybrany !== uid) return;
+    if (!ids.length) { el.innerHTML = '<h3>Oblíbené díly zákazníka</h3><p class="muted" style="margin:0">Zákazník si zatím žádné díly neoznačil.</p>'; return; }
+    const p = await Promise.all(ids.slice(0, 50).map(id => getDoc(doc(db, 'products', id)).then(d => d.exists() ? d.data() : { kod: id, nazev: '(smazaný produkt)' }).catch(() => null)));
+    if (vybrany !== uid) return;
+    el.innerHTML = `<h3>Oblíbené díly zákazníka <small class="muted">(${ids.length})</small></h3>
+      <p class="muted" style="margin:0">Díly, které si zákazník v e-shopu označil srdíčkem. Hodí se jako podklad pro nabídku.</p>
+      <ul style="margin:0;padding-left:20px">${p.filter(Boolean).map(x => `<li><b>${esc(x.kod)}</b> ${esc(x.nazev)}</li>`).join('')}</ul>`;
+  } catch (err) { el.innerHTML = ''; }
 }
 
 async function ulozit(e, z) {

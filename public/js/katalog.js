@@ -3,9 +3,10 @@ import {
   auth, db, esc, SKUPINY, ZNACKY, onAuthStateChanged,
   doc, getDoc, collection, getDocs, query, where
 } from './fb.js';
+import { oblibene, SRDCE } from './oblibene.js';
 
 const $ = id => document.getElementById(id);
-let produkty = [], cenik = null, vlastni = {}, stav = 'host';
+let produkty = [], cenik = null, vlastni = {}, stav = 'host', jenOblibene = false;
 const nahledy = new Map();
 const kc = n => n.toLocaleString('cs-CZ', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' Kč';
 const oemText = o => (o || []).map(x => typeof x === 'string' ? x : [x.vyrobce, x.cislo].filter(Boolean).join(' ')).join(', ');
@@ -16,23 +17,59 @@ async function start() {
   try {
     const s = await getDocs(query(collection(db, 'products'), where('aktivni', '==', true)));
     produkty = s.docs.map(d => ({ id: d.id, ...d.data() }));
-  } catch { return; }
+  } catch { produkty = []; }
+  pripravOblibene();
   if (!produkty.length) return;               // dokud nejsou produkty, zůstává ukázka
 
   $('brand').innerHTML = '<option value="">Všechny značky</option>' + ZNACKY.map(b => `<option>${esc(b)}</option>`).join('');
   $('grp').innerHTML = '<option value="">Všechny skupiny</option>' + SKUPINY.map(g => `<option>${esc(g)}</option>`).join('');
-  $('type').closest('div').innerHTML = '<label for="type">Stroj nebo originální číslo</label><input id="type" type="search" placeholder="např. Terrano, 23001234" style="width:100%;font:16px Inter,sans-serif;min-height:48px;border-radius:6px;border:1px solid #4f7a60;background:#10301f;color:#fff;padding:0 12px">';
+  $('type').closest('div').innerHTML = '<label for="type">Stroj nebo originální číslo</label><input id="type" type="search" placeholder="např. Terrano, 23001234"">';
   $('type').addEventListener('input', () => window.agriShow());
   document.querySelector('#stroj .note').innerHTML = 'Ceny vidí registrovaní zákazníci po schválení účtu. <a href="ucet.html#registrace">Zaregistrujte se</a> nebo se <a href="ucet.html">přihlaste</a>.';
   document.querySelectorAll('.cat span').forEach(sp => { sp.textContent = 'Zobrazit díly'; });
   document.querySelectorAll('.cat').forEach(a => a.addEventListener('click', () => { const g = a.querySelector('h3').textContent; $('grp').value = SKUPINY.includes(g) ? g : ''; window.agriShow(); }));
-  $('res').addEventListener('click', e => { const k = e.target.closest('[data-det]'); if (k) { e.preventDefault(); detail(k.dataset.det); } });
+  $('res').addEventListener('click', e => {
+    const f = e.target.closest('[data-fav]'); if (f) { e.preventDefault(); prepniOblibeny(f.dataset.fav); return; }
+    const k = e.target.closest('[data-det]'); if (k) { e.preventDefault(); detail(k.dataset.det); }
+  });
   window.agriShow = show;
   pripravDialog();
   show();
   onAuthStateChanged(auth, ceny);
   const h = location.hash.match(/^#produkt=(.+)$/); if (h) detail(decodeURIComponent(h[1]));
+  if (location.hash === '#oblibene') ukazOblibene();
 }
+
+// ---------- oblíbené ----------
+function pripravOblibene() {
+  oblibene.on(l => {
+    $('favCnt').textContent = l.length || '';
+    $('favLink').setAttribute('aria-label', `Oblíbené díly${l.length ? ' (' + l.length + ')' : ''}`);
+    document.querySelectorAll('[data-fav]').forEach(b => { const on = l.includes(b.dataset.fav); b.setAttribute('aria-pressed', on); b.title = on ? 'Odebrat z oblíbených' : 'Přidat do oblíbených'; });
+    if (jenOblibene && produkty.length) show();
+  });
+  $('favLink').addEventListener('click', e => { e.preventDefault(); ukazOblibene(); });
+  $('favBack').addEventListener('click', () => { jenOblibene = false; history.replaceState(null, '', location.pathname); show(); });
+}
+function ukazOblibene() {
+  jenOblibene = true;
+  history.replaceState(null, '', '#oblibene');
+  if (produkty.length) show();
+  else {
+    $('favBar').hidden = false;
+    $('favBarTxt').textContent = 'Oblíbené díly si budete moct ukládat, jakmile zveřejníme sortiment. Stačí kliknout na srdíčko u dílu.';
+    $('favBack').hidden = true;
+  }
+  $('stroj').scrollIntoView({ behavior: 'smooth' });
+}
+async function prepniOblibeny(id) {
+  const on = await oblibene.toggle(id);
+  const p = produkty.find(x => x.id === id);
+  const live = $('favLive') || document.body.appendChild(Object.assign(document.createElement('p'), { id: 'favLive', className: 'sr' }));
+  live.setAttribute('aria-live', 'polite');
+  live.textContent = `${p?.nazev || 'Díl'} ${on ? 'přidán do oblíbených' : 'odebrán z oblíbených'}.`;
+}
+const srdce = (id, extra = '') => `<button class="fav" type="button" data-fav="${esc(id)}" aria-pressed="${oblibene.has(id)}" title="${oblibene.has(id) ? 'Odebrat z oblíbených' : 'Přidat do oblíbených'}"${extra}>${SRDCE}<span class="sr">Oblíbený díl</span></button>`;
 
 async function ceny(u) {
   cenik = null; vlastni = {}; stav = u ? 'ceka' : 'host';
@@ -50,6 +87,7 @@ async function ceny(u) {
   }
   const c = document.querySelector('.cart'); if (c && u) c.textContent = 'Můj účet';
   show();
+  const h = location.hash.match(/^#produkt=(.+)$/); if (h && $('pd')?.open) detail(decodeURIComponent(h[1]));
 }
 
 function cena(p) {
@@ -61,23 +99,29 @@ function cena(p) {
 function cenaHtml(p, velka) {
   if (stav === 'schvalen') {
     const c = cena(p);
-    return c ? `<div class="pr"${velka ? ' style="font-size:24px"' : ''}>${kc(c.c)} <small style="display:inline;color:#b3c7ba;font-size:13px">bez DPH${c.fix ? ', vaše cena' : ''}</small></div>` : '<div class="pr" style="font-size:14px">Cena na dotaz</div>';
+    return c ? `<div class="pr"${velka ? ' style="font-size:24px"' : ''}>${kc(c.c)} <small>bez DPH${c.fix ? ', vaše cena' : ''}</small></div>` : '<div class="pr wait">Cena na dotaz</div>';
   }
-  return stav === 'ceka' ? '<div class="pr" style="font-size:14px">Ceny po schválení účtu</div>' : '<a class="pr" href="ucet.html">Cena po přihlášení</a>';
+  return stav === 'ceka' ? '<div class="pr wait">Ceny po schválení účtu</div>' : '<a class="pr wait" href="ucet.html">Cena po přihlášení</a>';
 }
-const sklad = p => p.skladem > 0 ? `<span style="color:#7fd39a">Skladem${p.skladem < 1000 ? ' ' + p.skladem + ' ' + esc(p.jednotka || 'ks') : ''}</span>` : p.dodaciLhuta ? `Dodání ${esc(p.dodaciLhuta)}` : '';
+// Počet kusů zákazníkům neukazujeme, jen zda je díl skladem (množství je v admin-only productAdmin)
+const naSklade = p => p.naSklade ?? (p.skladem > 0);
+const sklad = p => naSklade(p) ? '<span class="stock">Skladem</span>' : p.dodaciLhuta ? `Dodání ${esc(p.dodaciLhuta)}` : '';
 
 function show() {
   const b = $('brand').value, g = $('grp').value, q = (($('type').value || '') + ' ' + ($('q').value || '')).trim().toLowerCase();
-  const list = produkty.filter(p => (!b || (p.znacky || []).includes(b)) && (!g || p.skupina === g) &&
+  const fav = oblibene.list();
+  $('favBar').hidden = !jenOblibene; $('favBack').hidden = false;
+  if (jenOblibene) $('favBarTxt').textContent = fav.length ? `Vaše oblíbené díly (${fav.length}).${oblibene.prihlasen() ? '' : ' Přihlaste se a seznam se vám uloží do účtu.'}` : 'Zatím nemáte žádné oblíbené díly. Přidáte je kliknutím na srdíčko u dílu.';
+  const list = produkty.filter(p => (!jenOblibene || fav.includes(p.id)) && (!b || (p.znacky || []).includes(b)) && (!g || p.skupina === g) &&
     (!q || q.split(/\s+/).every(w => [p.kod, p.nazev, oemText(p.oem), strojeText(p.stroje), p.popis, p.skladoveCislo, p.material].join(' ').toLowerCase().includes(w))))
     .sort((x, y) => String(x.nazev).localeCompare(String(y.nazev), 'cs'));
   const res = $('res');
+  if (!list.length && jenOblibene) { res.innerHTML = ''; return; }
   if (!list.length) { res.innerHTML = '<p class="note" style="grid-column:1/-1">Pro tento výběr zatím nemáme díly. Napište nám, díl rádi dohledáme.</p>'; return; }
-  res.innerHTML = list.slice(0, 60).map(p => `<div class="part">
+  res.innerHTML = list.slice(0, 60).map(p => `<div class="part">${srdce(p.id)}
       <a href="#produkt=${encodeURIComponent(p.id)}" data-det="${esc(p.id)}" style="text-decoration:none;color:inherit;display:block">
       ${p.maFoto ? `<img data-foto="${esc(p.id)}" alt="${esc(p.nazev)}" loading="lazy">` : ''}
-      ${(p.stitky || []).length ? `<span style="display:inline-block;background:var(--or);color:#1a1a1a;font:700 11px Montserrat,sans-serif;border-radius:4px;padding:1px 6px;margin-bottom:6px">${esc(p.stitky[0])}</span>` : ''}
+      ${(p.stitky || []).length ? `<span class="tag">${esc(p.stitky[0])}</span>` : ''}
       <b>${esc(p.nazev)}</b>
       <small>${esc(strojeText(p.stroje))}</small>
       <span class="oem">Kód ${esc(p.kod)}${p.oem?.length ? ' · orig. ' + esc(oemText(p.oem)) : ''}</span></a>
@@ -95,7 +139,7 @@ async function nactiNahled(img, id) {
 // ---------- detail produktu ----------
 function pripravDialog() {
   const css = document.createElement('style');
-  css.textContent = `#pd{border:0;border-radius:12px;padding:0;max-width:min(1000px,96vw);width:100%;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+  css.textContent = `#pd{border:0;border-radius:18px;padding:0;max-width:min(1000px,96vw);width:100%;background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.4)}
 #pd::backdrop{background:rgba(10,12,14,.65)}#pd .in{padding:clamp(16px,3vw,28px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
 #pd .x{position:sticky;top:0;float:right;margin:10px;font:700 20px Inter;width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;z-index:2}
 #pd .hl{width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff;border-radius:8px}#pd .th{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -103,12 +147,17 @@ function pripravDialog() {
 #pd h2{font-size:clamp(22px,2.6vw,30px)}#pd table{width:100%;border-collapse:collapse;font-size:15px}#pd td,#pd th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 #pd th{color:var(--soft);font-weight:500;width:42%}#pd h3{margin:18px 0 8px}#pd .pr{color:var(--or2);font:800 22px Montserrat,sans-serif;margin:10px 0}
 #pd .rel{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}#pd .rel a{display:block;border:1px solid var(--line);border-radius:8px;padding:10px;text-decoration:none;font-size:14px}
-#pd .rel a:hover{border-color:var(--or)}@media(max-width:760px){#pd .in{grid-template-columns:minmax(0,1fr)}}`;
+#pd .rel a:hover{border-color:var(--or)}#pd .ttl{display:flex;gap:12px;align-items:flex-start}#pd .ttl h2{flex:1}#pd .fav{position:static;flex:none;width:44px;height:44px}
+#pd .pr small{font:400 14px Inter,sans-serif;color:var(--soft)}#pd .pick-up{display:block;margin:12px 0 0;padding:10px 14px;border-radius:12px;background:light-dark(#e3f1e7,#1d3326);color:light-dark(#1d6b38,#9fe0b5);font-size:14px}#pd .pick-up a{color:inherit}@media(max-width:760px){#pd .in{grid-template-columns:minmax(0,1fr)}}`;
   document.head.append(css);
   document.body.insertAdjacentHTML('beforeend', '<dialog id="pd" aria-labelledby="pdT"><button class="x" type="button" aria-label="Zavřít">✕</button><div id="pdB"></div></dialog>');
   const d = $('pd');
   d.querySelector('.x').onclick = () => d.close();
-  d.addEventListener('click', e => { if (e.target === d) d.close(); const a = e.target.closest('[data-det]'); if (a) { e.preventDefault(); detail(a.dataset.det); } });
+  d.addEventListener('click', e => {
+    if (e.target === d) d.close();
+    const f = e.target.closest('[data-fav]'); if (f) { prepniOblibeny(f.dataset.fav); return; }
+    if (e.target.closest('[data-close]')) { d.close(); return; }
+    const a = e.target.closest('[data-det]'); if (a) { e.preventDefault(); detail(a.dataset.det); } });
   d.addEventListener('close', () => { if (location.hash.startsWith('#produkt=')) history.replaceState(null, '', location.pathname); });
 }
 
@@ -123,14 +172,16 @@ async function detail(id) {
     ['Hmotnost', p.vaha ? `${String(p.vaha).replace('.', ',')} kg` : ''], ['Materiál', p.material], ['EAN', p.ean],
     ...(p.parametry || []).map(x => [x.nazev, x.hodnota])
   ].filter(r => r[1]);
-  B.innerHTML = `<div class="in">
-    <div><img class="hl" id="pdHl" alt="${esc(p.nazev)}" ${p.maFoto ? '' : 'hidden'}><div class="th" id="pdTh"></div>
+  const bezFoto = !p.maFoto && !p.video;
+  B.innerHTML = `<div class="in"${bezFoto ? ' style="grid-template-columns:minmax(0,1fr)"' : ''}>
+    <div${bezFoto ? ' hidden' : ''}><img class="hl" id="pdHl" alt="${esc(p.nazev)}" ${p.maFoto ? '' : 'hidden'}><div class="th" id="pdTh"></div>
       ${p.video ? `<p><a href="${esc(p.video)}" target="_blank" rel="noopener">Video k produktu</a></p>` : ''}</div>
     <div>
       <p class="muted" style="margin:0 0 6px">${esc(p.skupina || '')}${(p.stitky || []).map(s => ` · <b style="color:var(--or2)">${esc(s)}</b>`).join('')}</p>
-      <h2 id="pdT">${esc(p.nazev)}</h2>
+      <div class="ttl"><h2 id="pdT">${esc(p.nazev)}</h2>${srdce(p.id)}</div>
       ${cenaHtml(p, true)}
       <p style="margin:0">${sklad(p)}</p>
+      <p class="pick-up"><b>Osobní odběr zdarma.</b> Připravíme k vyzvednutí. <a href="#odber" data-close>Proč se vyplatí</a></p>
       ${p.popis ? `<p>${esc(p.popis).replace(/\n/g, '<br>')}</p>` : ''}
       ${(p.stroje || []).length ? `<h3>Pasuje na stroje</h3><p style="margin:0">${(p.stroje || []).map(s => esc(typeof s === 'string' ? s : [s.znacka, s.typ].filter(Boolean).join(' '))).join('<br>')}</p>` : ''}
       <h3>Technické údaje</h3><table>${radky.map(r => `<tr><th>${esc(r[0])}</th><td>${r[2] ? r[1] : esc(r[1])}</td></tr>`).join('')}</table>

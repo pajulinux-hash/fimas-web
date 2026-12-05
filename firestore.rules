@@ -116,6 +116,26 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // Oblíbené díly zákazníka: favorites/{uid} = { items: [productId…], updatedAt }
+    // Zákazník čte a mění jen svůj seznam, admin ho vidí v kartě zákazníka
+    match /favorites/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if isOwner(uid)
+                   && request.resource.data.keys().hasOnly(['items', 'updatedAt'])
+                   && request.resource.data.items is list
+                   && request.resource.data.items.size() <= 500;
+    }
+
+    // Dodavatelé a objednávky dodavatelům – JEN admin
+    // suppliers/{id} = { nazev, ico, dic, ulice, mesto, psc, kontakt, email, telefon, poznamka }
+    // supplierOrders/{id} = { cislo, supplierId, dodavatel{...}, polozky[...], celkem, status, ... }
+    match /suppliers/{id} {
+      allow read, write: if isAdmin();
+    }
+    match /supplierOrders/{id} {
+      allow read, write: if isAdmin();
+    }
+
     // Odstoupení od smlouvy: odeslat může kdokoli, číst jen admin
     match /withdrawals/{id} {
       allow create: if request.resource.data.keys().hasAll(['orderNumber', 'email', 'items']);

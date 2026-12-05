@@ -1,13 +1,14 @@
 // Administrace produktů agrifim.cz – karta produktu, cenotvorba, import a export Excelu
 //
 // products/{id}            veřejný katalog BEZ cen a bez nákupní ceny
-// productAdmin/{id}        jen admin: nákupní cena, přirážky, ceny A–E a koncová, povolené kategorie, dodavatel
+// productAdmin/{id}        jen admin: nákupní cena, přirážky, ceny A–E a koncová, povolené kategorie, dodavatel, skladem (počet kusů)
+//                          zákazník vidí jen products.naSklade (ano/ne), počet kusů ne
 // priceLists/{A..E|public} zveřejněné ceny = jen pokud má produkt zobrazitCenu a kategorie je povolená
 // productImages/{id}       hlavní fotka (pro katalog); productImages/{id}/fotky/{n} galerie
 // adminSettings/cenotvorba výchozí přirážky kategorií a zaokrouhlení
 import {
   db, esc, kc, chyba, KATEGORIE, SKUPINY, ZNACKY, idZKodu,
-  doc, getDoc, setDoc, deleteDoc, collection, getDocs, serverTimestamp, writeBatch, addDoc
+  doc, getDoc, setDoc, deleteDoc, collection, getDocs, serverTimestamp, writeBatch, addDoc, deleteField
 } from './fb.js';
 
 const XLSX_URL = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs';
@@ -227,7 +228,7 @@ function formular(p, a) {
 
           <h3>Sklad</h3>
           <div class="grid2">
-            <div><label for="fSkz">Skladová zásoba</label><input id="fSkz" type="number" min="0" step="1" value="${esc(p.skladem ?? '')}" placeholder="prázdné = neuvádět"></div>
+            <div><label for="fSkz">Skladová zásoba <small>(interní, zákazník vidí jen „Skladem“)</small></label><input id="fSkz" type="number" min="0" step="1" value="${esc(a.skladem ?? p.skladem ?? '')}" placeholder="prázdné = neuvádět"></div>
             <div><label for="fDod">Dodací lhůta</label><input id="fDod" value="${esc(p.dodaciLhuta || '')}" placeholder="např. do 3 dnů"></div>
           </div>
 
@@ -336,7 +337,7 @@ async function ulozit(e, p) {
     oem: ctiPary('fOem', 'vyrobce', 'cislo'), stroje, znacky: [...new Set(stroje.map(s => s.znacka).filter(Boolean))],
     jednotka: $('#fJed').value, baleni: Number($('#fBal').value) || 1, minOdber: Number($('#fMin').value) || 1, vaha: cislo($('#fVah').value), material: $('#fMat').value.trim(),
     parametry: ctiPary('fPar', 'nazev', 'hodnota'), srouby: ctiVyber('fSro', true), souvisejici: ctiVyber('fSou', false), alternativy: ctiVyber('fAlt', false),
-    video: $('#fVid').value.trim(), skladem: cislo($('#fSkz').value), dodaciLhuta: $('#fDod').value.trim(),
+    video: $('#fVid').value.trim(), naSklade: cislo($('#fSkz').value) == null ? null : cislo($('#fSkz').value) > 0, skladem: deleteField(), dodaciLhuta: $('#fDod').value.trim(),
     stitky: [...root.querySelectorAll('input[name=stitek]:checked')].map(x => x.value),
     zobrazitCenu: $('#fZob').checked, aktivni: $('#fAkt').checked, pocetFotek: karta.fotky.length, maFoto: karta.fotky.length > 0, updatedAt: serverTimestamp()
   };
@@ -344,7 +345,7 @@ async function ulozit(e, p) {
   if (novy) data.createdAt = serverTimestamp();
   const pred = adm[id]?.ceny || {};
   const a = {
-    nakupniCena: cislo($('#fNak').value), dodavatel: $('#fDvt').value.trim(), poznamka: $('#fInt').value.trim(),
+    nakupniCena: cislo($('#fNak').value), dodavatel: $('#fDvt').value.trim(), skladem: cislo($('#fSkz').value), poznamka: $('#fInt').value.trim(),
     prirazky: Object.fromEntries(CENIKY.map(k => [k, cislo($('#fPr_' + k).value)])),
     ceny: Object.fromEntries(CENIKY.map(k => [k, cislo($('#fC_' + k).value)])),
     povolene: KATEGORIE.filter(k => $('#fPov_' + k).checked), zobrazitKoncovou: $('#fPov_public').checked
@@ -352,7 +353,7 @@ async function ulozit(e, p) {
   e.submitter.disabled = true;
   try {
     await setDoc(doc(db, 'products', id), data, { merge: true });
-    const i = produkty.findIndex(x => x.id === id), nov = { ...(produkty[i] || {}), id, ...data };
+    const i = produkty.findIndex(x => x.id === id), nov = { ...(produkty[i] || {}), id, ...data }; delete nov.skladem;
     if (i >= 0) produkty[i] = nov; else produkty.push(nov);
     adm[id] = a;
     await zapsatCeny([id]);
@@ -404,7 +405,7 @@ async function exportXlsx() {
       originalni_cisla: parujNaText(p.oem, 'vyrobce', 'cislo'), stroje: parujNaText(p.stroje, 'znacka', 'typ'), jednotka: p.jednotka || 'ks',
       baleni_ks: p.baleni ?? 1, min_odber: p.minOdber ?? 1, vaha_kg: p.vaha ?? '', material: p.material || '', parametry: parujNaText(p.parametry, 'nazev', 'hodnota'),
       srouby: (p.srouby || []).map(s => `${produkty.find(q => q.id === s.productId)?.kod || s.text}: ${s.pocet}`).join('; '),
-      souvisejici: kodyZ(p.souvisejici), alternativy: kodyZ(p.alternativy), skladem: p.skladem ?? '', dodaci_lhuta: p.dodaciLhuta || '', stitky: (p.stitky || []).join(', '),
+      souvisejici: kodyZ(p.souvisejici), alternativy: kodyZ(p.alternativy), skladem: a.skladem ?? p.skladem ?? '', dodaci_lhuta: p.dodaciLhuta || '', stitky: (p.stitky || []).join(', '),
       aktivni: p.aktivni ? 'ano' : 'ne', zobrazit_cenu: p.zobrazitCenu === false ? 'ne' : 'ano', nakupni_cena: a.nakupniCena ?? '', dodavatel: a.dodavatel || '',
       povolene_kategorie: (a.povolene || KATEGORIE).join(',')
     };
@@ -470,7 +471,7 @@ async function nactiSoubor(file) {
     const d = { kod };
     const txt = { nazev: 'nazev', skupina: 'skupina', skladove_cislo_fimas: 'skladoveCislo', ean: 'ean', popis: 'popis', jednotka: 'jednotka', material: 'material', dodaci_lhuta: 'dodaciLhuta' };
     for (const [c, k] of Object.entries(txt)) if (s(r[c])) d[k] = s(r[c]);
-    const num = { baleni_ks: 'baleni', min_odber: 'minOdber', vaha_kg: 'vaha', skladem: 'skladem' };
+    const num = { baleni_ks: 'baleni', min_odber: 'minOdber', vaha_kg: 'vaha' };
     for (const [c, k] of Object.entries(num)) if (cislo(r[c]) != null) d[k] = cislo(r[c]);
     if (s(r.originalni_cisla)) { d.oem = parujText(r.originalni_cisla, 'vyrobce', 'cislo'); d.oemText = oemText(d.oem); }
     if (s(r.stroje)) { d.stroje = parujText(r.stroje, 'znacka', 'typ'); d.znacky = [...new Set(d.stroje.map(x => x.znacka).filter(Boolean))]; }
@@ -484,6 +485,7 @@ async function nactiSoubor(file) {
     const a = { ...(adm[id] || {}) }; a.ceny = { ...(a.ceny || {}) };
     if (cislo(r.nakupni_cena) != null) a.nakupniCena = cislo(r.nakupni_cena);
     if (s(r.dodavatel)) a.dodavatel = s(r.dodavatel);
+    if (cislo(r.skladem) != null) { a.skladem = cislo(r.skladem); d.naSklade = a.skladem > 0; d.skladem = deleteField(); }
     if (s(r.povolene_kategorie)) a.povolene = KATEGORIE.filter(k => s(r.povolene_kategorie).toUpperCase().includes(k)); else if (!a.povolene) a.povolene = [...KATEGORIE];
     let cen = 0;
     for (const k of CENIKY) {
@@ -511,7 +513,7 @@ async function zapsat(btn, plan, soubor) {
       zprava(m, `Nahráno ${Math.min(i + 400, plan.length)} z ${plan.length} produktů…`);
     }
     for (const p of plan) {
-      const i = produkty.findIndex(x => x.id === p.id); const nov = { ...(produkty[i] || {}), id: p.id, ...p.data };
+      const i = produkty.findIndex(x => x.id === p.id); const nov = { ...(produkty[i] || {}), id: p.id, ...p.data }; delete nov.skladem;
       if (i >= 0) produkty[i] = nov; else produkty.push(nov);
       adm[p.id] = p.adm;
     }
