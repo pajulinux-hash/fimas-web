@@ -161,7 +161,7 @@ function pripravDialog() {
 #pd th{color:var(--soft);font-weight:500;width:42%}#pd h3{margin:18px 0 8px}#pd .pr{color:var(--or2);font:800 22px Montserrat,sans-serif;margin:10px 0}
 #pd .rel{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}#pd .rel a{display:block;border:1px solid var(--line);border-radius:8px;padding:10px;text-decoration:none;font-size:14px}
 #pd .rel a:hover{border-color:var(--or)}#pd .ttl{display:flex;gap:12px;align-items:flex-start}#pd .ttl h2{flex:1}#pd .fav{position:static;flex:none;width:44px;height:44px}
-#pd .pr small{font:400 14px Inter,sans-serif;color:var(--soft)}#pd .pick-up{display:block;margin:12px 0 0;padding:10px 14px;border-radius:12px;background:light-dark(#e3f1e7,#1d3326);color:light-dark(#1d6b38,#9fe0b5);font-size:14px}#pd .pick-up a{color:inherit}@media(max-width:760px){#pd .in{grid-template-columns:minmax(0,1fr)}}`;
+#pd .pr small{font:400 14px Inter,sans-serif;color:var(--soft)}#pd .pick-up{display:block;margin:12px 0 0;padding:10px 14px;border-radius:12px;background:#e3f1e7;color:#1d6b38;font-size:14px}#pd .pick-up a{color:inherit}@media(max-width:760px){#pd .in{grid-template-columns:minmax(0,1fr)}}`;
   document.head.append(css);
   document.body.insertAdjacentHTML('beforeend', '<dialog id="pd" aria-labelledby="pdT"><button class="x" type="button" aria-label="Zavřít">✕</button><div id="pdB"></div></dialog>');
   const d = $('pd');

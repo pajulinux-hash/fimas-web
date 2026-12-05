@@ -6,6 +6,7 @@
 <title>AGRIFIM – díly na zpracování půdy | FIMAS s.r.o.</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2b2f35">
+<meta name="color-scheme" content="light only">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -15,14 +16,14 @@
    TYPE Montserrat (písmo loga; kurzíva jen v nadpisu banneru) + Inter
    LAYOUT zaoblené bílé karty s jemným stínem na teplém podkladu; na mobilu jeden sloupec
    2026-12-05: změkčení vzhledu (méně sytých ploch, měkčí stíny, zaoblení, lehčí nadpisy) */
-:root{color-scheme:light dark;
-  --bg:light-dark(#f7f5f1,#15171a);--bg2:light-dark(#efece6,#1b1e22);--ink:light-dark(#2a2e34,#e9e7e3);--soft:light-dark(#646a72,#a5a9af);
-  --card:light-dark(#ffffff,#1f2226);--line:light-dark(#e8e4dd,#2d3137);
-  --or:#ec7a1c;--or2:light-dark(#b8560b,#f39a4a);--orsoft:light-dark(#fdf1e6,#2a2119);--orline:light-dark(#f6d3b3,#4a3420);
-  --gr:#1f8a43;--gf:#2b2f35;--dg:#17402a;--sage:light-dark(#edf3ee,#18221c);--sage2:light-dark(#dbe8de,#22332a);--sageink:light-dark(#1d4a31,#a9d7b8);
+:root{color-scheme:light only;
+  --bg:#f7f5f1;--bg2:#efece6;--ink:#2a2e34;--soft:#646a72;
+  --card:#ffffff;--line:#e8e4dd;
+  --or:#ec7a1c;--or2:#b8560b;--orsoft:#fdf1e6;--orline:#f6d3b3;
+  --gr:#1f8a43;--gf:#2b2f35;--dg:#17402a;--sage:#edf3ee;--sage2:#dbe8de;--sageink:#1d4a31;
   --sh:0 1px 2px rgba(40,30,20,.05),0 6px 20px rgba(40,30,20,.06);--sh2:0 2px 4px rgba(40,30,20,.06),0 14px 36px rgba(40,30,20,.11);
   --r:16px}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:80px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -73,6 +74,15 @@ nav a[aria-current]{background:rgba(236,122,28,.16);color:#ffc792}
 .btn.soft:hover{border-color:var(--orline);background:var(--orsoft)}
 .btn:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid #ffb062;outline-offset:2px}
 .replay{position:absolute;bottom:46px;right:14px;font:500 13px Montserrat,sans-serif;color:#fff;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.22);border-radius:20px;padding:8px 14px;cursor:pointer;min-height:36px;backdrop-filter:blur(4px)}
+/* kvalita z prvovýroby */
+.quality .q{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px;align-items:center}
+.quality picture img{display:block;width:100%;height:auto;border-radius:var(--r);box-shadow:var(--sh2)}
+.quality h2{margin-top:6px}
+.quality p{color:var(--soft);margin:14px 0 0}
+.quality ul{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:12px}
+.quality li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start}
+.quality li::before{content:"";width:22px;height:22px;margin-top:2px;border-radius:50%;background:var(--orsoft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b8560b' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/14px no-repeat;border:1px solid var(--orline)}
+@media(max-width:900px){.quality .q{grid-template-columns:minmax(0,1fr);gap:26px}}
 /* kategorie */
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 32px;margin-bottom:30px}
 .head p{margin:0;color:var(--soft);max-width:54ch}
@@ -100,7 +110,7 @@ nav a[aria-current]{background:rgba(236,122,28,.16);color:#ffc792}
 .part .pr.wait{font-size:14px;font-weight:600}
 .part .pr small{display:inline;color:var(--soft);font:400 13px Inter,sans-serif}
 .tag{display:inline-block;background:var(--orsoft);color:var(--or2);border:1px solid var(--orline);font:600 11px Montserrat,sans-serif;border-radius:999px;padding:1px 8px;margin-bottom:6px}
-.stock{color:light-dark(#1f7a3d,#7fd39a);font-weight:500}
+.stock{color:#1f7a3d;font-weight:500}
 .fav{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer;color:var(--soft);transition:color .2s,border-color .2s,transform .15s;z-index:1}
 .fav:hover{color:var(--or2);border-color:var(--orline)}
 .fav svg{width:19px;height:19px}
@@ -119,7 +129,7 @@ nav a[aria-current]{background:rgba(236,122,28,.16);color:#ffc792}
 .pickup{background:var(--bg2)}
 .pu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(24px,4vw,56px);align-items:center}
 .pu .lead{font-size:18px;color:var(--soft);margin:14px 0 0;max-width:52ch}
-.pu .free{display:inline-flex;align-items:center;gap:10px;margin-top:22px;padding:10px 18px;border-radius:999px;background:light-dark(#e3f1e7,#1d3326);color:light-dark(#1d6b38,#9fe0b5);font:600 15px Montserrat,sans-serif}
+.pu .free{display:inline-flex;align-items:center;gap:10px;margin-top:22px;padding:10px 18px;border-radius:999px;background:#e3f1e7;color:#1d6b38;font:600 15px Montserrat,sans-serif}
 .pu .free svg{width:20px;height:20px}
 .pu ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .pu li{background:var(--card);border-radius:var(--r);padding:20px;border:1px solid var(--line);box-shadow:var(--sh)}
@@ -134,7 +144,7 @@ nav a[aria-current]{background:rgba(236,122,28,.16);color:#ffc792}
 .fim p{margin:14px 0 0;max-width:60ch;font-size:17px;color:var(--soft)}
 .fim .btn{margin-top:24px}
 .fimlogo{display:block;width:100%;max-width:400px;height:auto;margin-inline:auto;filter:drop-shadow(0 12px 22px rgba(60,40,20,.18))}
-footer{background:light-dark(#2a2f2c,#101412);color:#c9cdc9;font-size:15px}
+footer{background:#2a2f2c;color:#c9cdc9;font-size:15px}
 .foot{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:32px}
 .foot img{height:52px;width:auto}
 .foot h3{color:#fff;font-size:15px;margin-bottom:10px}
@@ -179,6 +189,25 @@ footer{background:light-dark(#2a2f2c,#101412);color:#c9cdc9;font-size:15px}
     <button class="btn" type="submit">Hledat</button>
   </form>
 </div>
+
+<section class="band quality" id="kvalita">
+  <div class="wrap q">
+    <picture>
+      <source type="image/webp" srcset="img/agrifim-kvalita-900.webp 900w, img/agrifim-kvalita-1600.webp 1600w" sizes="(max-width:900px) 92vw, 54vw">
+      <img src="img/agrifim-kvalita-1600.jpg" width="1600" height="893" loading="lazy" alt="Díly AGRIFIM na zpracování půdy: radlice, dláta, plazy a disky">
+    </picture>
+    <div>
+      <span class="eyebrow">Kvalita AGRIFIM</span>
+      <h2>Díly z prvovýroby za rozumnou cenu</h2>
+      <p>Díly AGRIFIM jsou vysoce kvalitní výrobky přímo z prvovýroby. Dbáme na co nejlepší poměr ceny a výkonu: díl má odvést co nejvíc práce za co nejnižší cenu.</p>
+      <ul>
+        <li><span><strong>Přímo z výroby</strong>, bez zbytečných mezičlánků.</span></li>
+        <li><span><strong>Silnější materiál a návary</strong> tam, kde se díl nejvíc opotřebí. U každého dílu uvádíme, v čem je oproti originálu vylepšený.</span></li>
+        <li><span><strong>Uchycení podle originálních čísel</strong> a k dílům doporučujeme vhodné šrouby.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
 
 <section class="band" id="sortiment">
   <div class="wrap">

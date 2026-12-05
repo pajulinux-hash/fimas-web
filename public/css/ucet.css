@@ -1,5 +1,5 @@
 /* Účet zákazníka a administrace agrifim.cz – stejné barvy a písma jako úvodní stránka */
-:root{color-scheme:light dark;--bg:light-dark(#f7f5f1,#15171a);--ink:light-dark(#2a2e34,#e9e7e3);--soft:light-dark(#646a72,#a5a9af);--card:light-dark(#ffffff,#1f2226);--line:light-dark(#e3dfd8,#2f333a);--or:#ec7a1c;--or2:light-dark(#b8560b,#f39a4a);--orsoft:light-dark(#fdf1e6,#2a2119);--orline:light-dark(#f6d3b3,#4a3420);--gr:#1f8a43;--gf:#2b2f35;--dg:#17402a;--ok:light-dark(#1f7a3d,#6fd394);--err:light-dark(#b3261e,#ff8a80);--sh:0 1px 2px rgba(40,30,20,.05),0 6px 20px rgba(40,30,20,.06);--r:16px}
+:root{color-scheme:light only;--bg:#f7f5f1;--ink:#2a2e34;--soft:#646a72;--card:#ffffff;--line:#e3dfd8;--or:#ec7a1c;--or2:#b8560b;--orsoft:#fdf1e6;--orline:#f6d3b3;--gr:#1f8a43;--gf:#2b2f35;--dg:#17402a;--ok:#1f7a3d;--err:#b3261e;--sh:0 1px 2px rgba(40,30,20,.05),0 6px 20px rgba(40,30,20,.06);--r:16px}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:Montserrat,"Arial Black",sans-serif;line-height:1.1;letter-spacing:-.01em;margin:0;text-wrap:balance}
