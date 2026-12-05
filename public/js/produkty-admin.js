@@ -476,7 +476,7 @@ async function nactiSoubor(file) {
     if (s(r.originalni_cisla)) { d.oem = parujText(r.originalni_cisla, 'vyrobce', 'cislo'); d.oemText = oemText(d.oem); }
     if (s(r.stroje)) { d.stroje = parujText(r.stroje, 'znacka', 'typ'); d.znacky = [...new Set(d.stroje.map(x => x.znacka).filter(Boolean))]; }
     if (s(r.parametry)) d.parametry = parujText(r.parametry, 'nazev', 'hodnota');
-    if (s(r.srouby)) d.srouby = parujText(r.srouby, 'kod', 'pocet').map(x => { const pid = kody.get(String(x.kod).toLowerCase()); return { productId: pid || null, text: pid ? '' : x.kod, pocet: cislo(x.pocet) }; });
+    if (s(r.srouby)) d.srouby = parujText(r.srouby, 'kod', 'pocet').map(x => x.kod ? x : { kod: x.pocet, pocet: '' }).map(x => { const pid = kody.get(String(x.kod).toLowerCase()); return { productId: pid || null, text: pid ? '' : x.kod, pocet: cislo(x.pocet) }; });
     if (s(r.souvisejici)) d.souvisejici = naId(r.souvisejici);
     if (s(r.alternativy)) d.alternativy = naId(r.alternativy);
     if (s(r.stitky)) d.stitky = s(r.stitky).split(/[,;]+/).map(x => x.trim()).filter(Boolean);
