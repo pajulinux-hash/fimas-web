@@ -19,6 +19,7 @@ async function start() {
     produkty = s.docs.map(d => ({ id: d.id, ...d.data() }));
   } catch { produkty = []; }
   pripravOblibene();
+  onAuthStateChanged(auth, hlavicka);
   if (!produkty.length) return;               // dokud nejsou produkty, zůstává ukázka
 
   $('brand').innerHTML = '<option value="">Všechny značky</option>' + ZNACKY.map(b => `<option>${esc(b)}</option>`).join('');
@@ -38,6 +39,19 @@ async function start() {
   onAuthStateChanged(auth, ceny);
   const h = location.hash.match(/^#produkt=(.+)$/); if (h) detail(decodeURIComponent(h[1]));
   if (location.hash === '#oblibene') ukazOblibene();
+}
+
+// Lišta: přihlášený uživatel místo „Přihlásit / registrace“
+async function hlavicka(u) {
+  const c = document.querySelector('.cart'), m = document.querySelector('#menu .m-only');
+  if (!u) { c.textContent = 'Přihlásit / registrace'; c.removeAttribute('title'); if (m) m.textContent = 'Přihlásit / registrace'; return; }
+  let jmeno = u.email || 'Můj účet';
+  try { const p = (await getDoc(doc(db, 'users', u.uid))).data(); if (p?.firma) jmeno = p.firma; else if (p?.jmeno) jmeno = p.jmeno; } catch {}
+  const kratke = jmeno.length > 26 ? jmeno.slice(0, 25) + '…' : jmeno;
+  c.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>${esc(kratke)}</span>`;
+  c.title = `Přihlášen: ${u.email}${u.emailVerified ? '' : ' (e-mail zatím neověřen)'} · Můj účet`;
+  c.setAttribute('aria-label', `Můj účet, přihlášen ${jmeno}`);
+  if (m) m.textContent = `Můj účet (${kratke})`;
 }
 
 // ---------- oblíbené ----------
@@ -85,7 +99,6 @@ async function ceny(u) {
       }
     } catch {}
   }
-  const c = document.querySelector('.cart'); if (c && u) c.textContent = 'Můj účet';
   show();
   const h = location.hash.match(/^#produkt=(.+)$/); if (h && $('pd')?.open) detail(decodeURIComponent(h[1]));
 }
