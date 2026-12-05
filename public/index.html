@@ -126,6 +126,7 @@ nav a[aria-current]{background:rgba(236,122,28,.16);color:#ffc792}
 .pu li svg{width:40px;height:40px;padding:8px;border-radius:12px;background:var(--orsoft);color:var(--or2);display:block;margin-bottom:12px}
 .pu li b{display:block;font:600 16px Montserrat,sans-serif}
 .pu li span{display:block;color:var(--soft);font-size:15px;margin-top:4px}
+.pu .place{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}.pu .place div{background:var(--card);border-radius:var(--r);padding:18px 20px;border:1px solid var(--orline);box-shadow:var(--sh)}.pu .place b{display:block;font:600 14px Montserrat,sans-serif;color:var(--or2);margin-bottom:4px}.pu .place span{display:block}.pu .place a{display:inline-block;margin-top:6px;font-weight:600;color:var(--or2)}
 .pu .alt{margin:16px 0 0;padding:14px 18px;border-radius:12px;border:1px dashed var(--line);color:var(--soft);font-size:15px}
 /* FIMAS */
 .orange{background:var(--orsoft)}
@@ -146,7 +147,7 @@ footer{background:light-dark(#2a2f2c,#101412);color:#c9cdc9;font-size:15px}
 .burger[aria-expanded=true] span[aria-hidden]{background:transparent}.burger[aria-expanded=true] span[aria-hidden]::before{transform:translateY(7px) rotate(45deg)}.burger[aria-expanded=true] span[aria-hidden]::after{transform:translateY(-7px) rotate(-45deg)}
 .m-only{display:none}
 @media(max-width:1180px){.bar{flex-wrap:wrap;justify-content:space-between;position:relative}.burger{display:block;order:4}.favl{order:2;margin-left:auto}.cart{order:3}nav{display:none;order:5;flex:1 1 100%;flex-direction:column;gap:2px;padding:6px 0 10px;border-top:1px solid rgba(255,255,255,.1)}nav.open{display:flex}nav a{padding:12px 12px;font-size:16px;border-radius:10px}.m-only{display:block;color:#ffc792}.cats{grid-template-columns:repeat(2,minmax(0,1fr))}.why{grid-template-columns:repeat(2,minmax(0,1fr))}.res{grid-template-columns:repeat(2,minmax(0,1fr))}.pick{grid-template-columns:repeat(3,minmax(0,1fr))}.pick .btn{grid-column:1/-1}.foot{grid-template-columns:repeat(2,minmax(0,1fr))}.pu{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.cart{display:none}.favl span{display:none}.bar>a:first-child img{height:34px}.findband{margin-top:-18px}.find{flex-wrap:wrap;padding:14px}.find strong{width:100%}.find input{flex:1 1 100%}.find .btn{flex:1}.cats,.why,.fim,.pick,.foot,.pu ul{grid-template-columns:minmax(0,1fr)}.cat{grid-template-columns:68px minmax(0,1fr)}.cat svg{width:68px;height:68px}.fimlogo{max-width:280px}.replay{bottom:26px}}
+@media(max-width:600px){.cart{display:none}.favl span{display:none}.bar>a:first-child img{height:34px}.findband{margin-top:-18px}.find{flex-wrap:wrap;padding:14px}.find strong{width:100%}.find input{flex:1 1 100%}.find .btn{flex:1}.cats,.why,.fim,.pick,.foot,.pu ul,.pu .place{grid-template-columns:minmax(0,1fr)}.cat{grid-template-columns:68px minmax(0,1fr)}.cat svg{width:68px;height:68px}.fimlogo{max-width:280px}.replay{bottom:26px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cat,.part,.btn{transition:none}.cat:hover,.part:hover{transform:none}}
 .muted{color:var(--soft)}
 </style>
@@ -254,12 +255,16 @@ footer{background:light-dark(#2a2f2c,#101412);color:#c9cdc9;font-size:15px}
     </div>
     <div>
     <ul>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11v9H4zM15 10h3.5l2.5 3v3h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8" cy="17.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="17.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><b>Žádné poštovné</b><span>Neplatíte dopravu ani balné. Těžké radlice a disky přes přepravce prodražují nákup, u nás ne.</span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h11v9H4zM15 10h3.5l2.5 3v3h-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8" cy="17.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="17.5" r="1.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><b>Žádné poštovné</b><span>Neplatíte dopravu ani balné. Nejvíc ušetříte u těžkých radlic a disků.</span></li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4v8l-8 4-8-4z M4 8l8 4 8-4 M12 12v8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><b>Připraveno, když přijedete</b><span>Objednávku nachystáme předem a dáme vám vědět, že je připravená. Vyzvednutí zabere pár minut.</span></li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8.3 11l1.9 1.9 3.6-3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Díl zkontrolujete na místě</b><span>Přivezte opotřebovaný díl a porovnáme ho s novým. Odjíždíte s jistotou, že pasuje.</span></li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l1.5 3h-9z M10.5 7v12h3V7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10.5 11h3M10.5 14h3" stroke="currentColor" stroke-width="1.6"/></svg><b>Nic nezapomenete</b><span>Ke každému dílu doporučíme šrouby a spojovací materiál, ať je stroj hned zpátky v poli.</span></li>
     </ul>
-    <p class="alt">Nemůžete přijet? Napište nám nebo zavolejte a domluvíme se, jak vám díly dostat. Adresu výdejního místa a otevírací dobu doplníme.</p>
+    <div class="place">
+      <div><b>Výdejní místo</b><span>FIMAS s.r.o., prodejní sklad<br>Žďárská 424, 592 14 Nové Veselí</span><a href="https://www.google.com/maps/search/?api=1&amp;query=%C5%BD%C4%8F%C3%A1rsk%C3%A1+424%2C+592+14+Nov%C3%A9+Vesel%C3%AD" target="_blank" rel="noopener">Zobrazit na mapě</a></div>
+      <div><b>Otevírací doba</b><span>Po–Pá 7:00–15:00</span><a href="tel:+420566667470">+420 566 667 470</a></div>
+    </div>
+    <p class="alt">Nemůžete přijet? Díly vám pošleme přepravcem (PPL, DPD, Česká pošta nebo TOPTRANS) podle velikosti zásilky. Dopravu účtujeme podle ceníku přepravce, nadrozměrné díly po dohodě. Můžete si poslat i vlastního dopravce.</p>
     </div>
   </div>
 </section>
@@ -282,9 +287,9 @@ footer{background:light-dark(#2a2f2c,#101412);color:#c9cdc9;font-size:15px}
       <div><img src="logo-light.png" alt="AGRIFIM" width="1400" height="358"><p>Díly na zpracování půdy.<br>Nejen pro váš pluh.</p></div>
       <div><h3>Sortiment</h3><ul><li><a href="#sortiment">Pluhy</a></li><li><a href="#sortiment">Podmítače</a></li><li><a href="#sortiment">Kypřiče</a></li><li><a href="#sortiment">Spojovací materiál</a></li></ul></div>
       <div><h3>Nákup</h3><ul><li><a href="#proc">Jak nakupovat</a></li><li><a href="#odber">Osobní odběr a doprava</a></li><li><a href="#kontakt">Obchodní podmínky</a></li></ul></div>
-      <div><h3>Kontakt</h3><ul><li>info@agrifim.cz</li><li>agrifim.cz</li><li>Telefon a adresu doplníme</li></ul></div>
+      <div><h3>Kontakt</h3><ul><li>info@agrifim.cz</li><li>agrifim.cz</li><li><a href="tel:+420566667470">+420 566 667 470</a></li><li>Žďárská 424, 592 14 Nové Veselí</li><li>Po–Pá 7:00–15:00</li></ul></div>
     </div>
-    <div class="copy"><p>© 2026 AGRIFIM, skupina FIMAS s.r.o. Kontaktní e-mail je ukázkový.</p><p>Autor: Pavel Juráček<br>Verze webu 1.023.AF001</p></div>
+    <div class="copy"><p>© 2026 AGRIFIM, skupina FIMAS s.r.o., IČO 26231646</p><p>Autor: Pavel Juráček<br>Verze webu 1.023.AF001</p></div>
   </div>
 </footer>
 
