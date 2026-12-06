@@ -139,7 +139,7 @@ function show() {
   const res = $('res');
   if (!list.length && jenOblibene) { res.innerHTML = ''; return; }
   if (!list.length) { res.innerHTML = '<p class="note" style="grid-column:1/-1">Pro tento výběr zatím nemáme díly. Napište nám, díl rádi dohledáme.</p>'; return; }
-  res.innerHTML = list.slice(0, 60).map(p => `<div class="part">${srdce(p.id)}
+  res.innerHTML = list.map(p => `<div class="part">${srdce(p.id)}
       <a href="#produkt=${encodeURIComponent(p.id)}" data-det="${esc(p.id)}" style="text-decoration:none;color:inherit;display:block">
       ${p.maFoto ? `<img data-foto="${esc(p.id)}" alt="${esc(p.nazev)}" loading="lazy">` : ''}
       ${(p.stitky || []).length ? `<span class="tag">${esc(p.stitky[0])}</span>` : vylepseni(p) ? '<span class="tag up">Vylepšeno</span>' : ''}
@@ -147,7 +147,7 @@ function show() {
       <small>${esc(strojeText(p.stroje))}</small>
       <span class="oem">Kód ${esc(p.kod)}${p.oem?.length ? ' · orig. ' + esc(oemText(p.oem)) : ''}</span></a>
       <small style="margin-top:6px">${sklad(p)}</small>${cenaHtml(p)}</div>`).join('') +
-    (list.length > 60 ? `<p class="note" style="grid-column:1/-1">Zobrazeno 60 z ${list.length} dílů, upřesněte výběr.</p>` : '');
+    `<p class="note" style="grid-column:1/-1">Zobrazeno ${list.length} ${list.length === 1 ? 'díl' : list.length < 5 ? 'díly' : 'dílů'}.</p>`;
   res.querySelectorAll('img[data-foto]').forEach(img => nactiNahled(img, img.dataset.foto));
 }
 
