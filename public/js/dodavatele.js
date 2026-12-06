@@ -13,6 +13,7 @@ export const STAVY_OD = {
   koncept: '<span class="badge no">koncept</span>',
   odeslana: '<span class="badge wait">odeslaná</span>',
   potvrzena: '<span class="badge wait">potvrzená</span>',
+  castecne: '<span class="badge wait">částečně přijatá</span>',
   prijata: '<span class="badge ok">přijatá na sklad</span>',
   storno: '<span class="badge no">storno</span>'
 };
@@ -41,7 +42,7 @@ export async function initDodavatele(el) {
     </div>
     <div id="dObj">
       <div class="row" style="margin-bottom:14px">
-        <div><label for="dF" class="sr">Stav</label><select id="dF"><option value="">Všechny objednávky</option><option value="otevrene">Rozpracované a nedodané</option>${Object.keys(STAVY_OD).map(k => `<option value="${k}">${{ koncept: 'Koncepty', odeslana: 'Odeslané', potvrzena: 'Potvrzené', prijata: 'Přijaté na sklad', storno: 'Storno' }[k]}</option>`).join('')}</select></div>
+        <div><label for="dF" class="sr">Stav</label><select id="dF"><option value="">Všechny objednávky</option><option value="otevrene">Rozpracované a nedodané</option>${Object.keys(STAVY_OD).map(k => `<option value="${k}">${{ koncept: 'Koncepty', odeslana: 'Odeslané', potvrzena: 'Potvrzené', castecne: 'Částečně přijaté', prijata: 'Přijaté na sklad', storno: 'Storno' }[k]}</option>`).join('')}</select></div>
         <div style="flex:1;min-width:200px"><label for="dQ" class="sr">Hledat</label><input id="dQ" type="search" placeholder="Hledat číslo objednávky, dodavatele nebo díl"></div>
         <button class="btn" id="dNova" type="button">Nová objednávka</button>
       </div>
@@ -85,14 +86,14 @@ function prepni(r) {
 // ---------- seznam objednávek ----------
 function tabulka() {
   const f = $('#dF').value, q = norm($('#dQ').value);
-  const rows = obj.filter(o => (!f || (f === 'otevrene' ? ['koncept', 'odeslana', 'potvrzena'].includes(o.status) : o.status === f)) &&
+  const rows = obj.filter(o => (!f || (f === 'otevrene' ? ['koncept', 'odeslana', 'potvrzena', 'castecne'].includes(o.status) : o.status === f)) &&
     (!q || [o.cislo, o.dodavatel?.nazev, ...(o.polozky || []).map(p => p.kod + ' ' + p.nazev)].join(' ').toLowerCase().includes(q)));
   $('#dPrazdne').hidden = rows.length > 0;
-  const ceka = obj.filter(o => ['odeslana', 'potvrzena'].includes(o.status));
+  const ceka = obj.filter(o => ['odeslana', 'potvrzena', 'castecne'].includes(o.status));
   const po = ceka.filter(o => o.termin && o.termin < dnes()).length;
   $('#dInfo').textContent = ceka.length ? `Čeká na dodání: ${ceka.length}${po ? `, z toho po termínu ${po}` : ''}` : '';
   $('#dTab').innerHTML = rows.map(o => `<tr data-id="${esc(o.id)}" tabindex="0" aria-selected="${o.id === akt?.id}"><td><b>${esc(o.cislo)}</b></td><td>${esc(o.dodavatel?.nazev || '')}</td>
-    <td>${esc(czDatum(o.datum))}</td><td>${esc(czDatum(o.termin))}${['odeslana', 'potvrzena'].includes(o.status) && o.termin && o.termin < dnes() ? ' <span class="badge wait">po termínu</span>' : ''}</td>
+    <td>${esc(czDatum(o.datum))}</td><td>${esc(czDatum(o.termin))}${['odeslana', 'potvrzena', 'castecne'].includes(o.status) && o.termin && o.termin < dnes() ? ' <span class="badge wait">po termínu</span>' : ''}</td>
     <td class="r" style="white-space:nowrap">${kc(soucet(o.polozky || []))}</td><td>${STAVY_OD[o.status] || ''}</td></tr>`).join('');
 }
 
@@ -107,7 +108,7 @@ function editor(o) {
   akt = { ...o, polozky: (o.polozky || []).map(p => ({ ...p })) };
   prepni('obj'); tabulka();
   const det = $('#dDet'); det.hidden = false;
-  const zamceno = ['prijata', 'storno'].includes(o.status);
+  const zamceno = ['prijata', 'storno', 'castecne'].includes(o.status);
   det.innerHTML = `
     <div class="row" style="justify-content:space-between"><h2>${o.id ? 'Objednávka ' + esc(o.cislo) : 'Nová objednávka dodavateli'} ${STAVY_OD[o.status] || ''}</h2>
       <button class="btn ghost small" type="button" id="eZav">Zavřít</button></div>
@@ -133,12 +134,13 @@ function editor(o) {
       ${!zamceno && (o.status === 'koncept' || !o.status) ? '<button class="btn" type="button" id="eOdes">Uložit jako odeslanou</button>' : ''}
       ${o.id ? '<button class="btn ghost" type="button" id="eTisk">Tisk / PDF</button><button class="btn ghost" type="button" id="eMail">E-mail dodavateli</button>' : ''}
       ${o.status === 'odeslana' ? '<button class="btn ghost" type="button" id="ePotv">Dodavatel potvrdil</button>' : ''}
-      ${['odeslana', 'potvrzena'].includes(o.status) ? '<button class="btn" type="button" id="ePrij">Zboží dorazilo: naskladnit</button>' : ''}
+      ${['odeslana', 'potvrzena', 'castecne'].includes(o.status) ? '<button class="btn" type="button" id="ePrij">Zboží dorazilo: naskladnit</button>' : ''}
       ${['odeslana', 'potvrzena'].includes(o.status) ? '<button class="btn ghost" type="button" id="eSto">Stornovat</button>' : ''}
       ${o.id && o.status === 'koncept' ? '<button class="btn ghost" type="button" id="eDel">Smazat koncept</button>' : ''}
     </div>
-    <p class="muted" style="margin:0">${o.status === 'prijata' ? `Zboží přijato na sklad ${o.receivedAt?.toDate ? o.receivedAt.toDate().toLocaleDateString('cs-CZ') : ''}. Množství se přičetlo ke skladové zásobě dílů.`
-      : 'Postup: uložit, poslat dodavateli (PDF nebo e-mail), po dodání kliknout na „naskladnit“. Skladová zásoba se zvýší jen u dílů z katalogu a zákazník uvidí jen „Skladem“, ne počet kusů.'}</p>`;
+    ${(o.prijemky || []).length ? `<p style="margin:0"><b>Příjemky:</b> ${o.prijemky.map(esc).join(', ')}</p>` : ''}
+    <p class="muted" style="margin:0">${o.status === 'castecne' ? 'Část zboží je přijatá. Zbytek naskladníte dalším kliknutím na „naskladnit“, až dorazí.' : o.status === 'prijata' ? `Zboží přijato na sklad ${o.receivedAt?.toDate ? o.receivedAt.toDate().toLocaleDateString('cs-CZ') : ''}. Množství se přičetlo ke skladové zásobě dílů.`
+      : 'Postup: uložit, poslat dodavateli (PDF nebo e-mail), po dodání kliknout na „naskladnit“ a vytvoří se příjemka (jde i po částech). Skladová zásoba se zvýší jen u dílů z katalogu a zákazník uvidí jen „Skladem“, ne počet kusů.'}</p>`;
   if (zamceno) det.querySelectorAll('input,select,textarea').forEach(x => x.disabled = true);
   polozky(zamceno);
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
@@ -169,7 +171,7 @@ function editor(o) {
   on('#eMail', () => mail(akt));
   on('#ePotv', e => zmenaStavu(e.target, 'potvrzena'));
   on('#eSto', e => { if (confirm(`Stornovat objednávku ${akt.cislo}?`)) zmenaStavu(e.target, 'storno'); });
-  on('#ePrij', e => naskladnit(e.target));
+  on('#ePrij', () => naskladnit());
   on('#eDel', smazat);
   det.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
@@ -181,11 +183,11 @@ function pridejProdukt(p, mn) {
   akt.polozky.push({ productId: p.id, kod: p.kod, nazev: p.nazev, kodDodavatele: a.kodDodavatele || '', jednotka: p.jednotka || 'ks', mnozstvi: mn ?? Math.max(1, Number(p.minOdber) || 1), cena: a.nakupniCena ?? 0 });
 }
 
-function polozky(zamceno = ['prijata', 'storno'].includes(akt.status)) {
+function polozky(zamceno = ['prijata', 'storno', 'castecne'].includes(akt.status)) {
   const tb = $('#ePol'), dis = zamceno ? 'disabled' : '';
   tb.innerHTML = akt.polozky.length ? akt.polozky.map((p, i) => {
     const sk = p.productId ? adm[p.productId]?.skladem : null;
-    const info = p.productId ? `<br><small class="muted">${sk != null ? `skladem ${esc(sk)} ${esc(p.jednotka || 'ks')}` : 'sklad neuveden'}</small>` : '';
+    const info = p.productId ? `<br><small class="muted">${sk != null ? `skladem ${esc(sk)} ${esc(p.jednotka || 'ks')}` : 'sklad neuveden'}${p.prijato ? ` · přijato ${esc(p.prijato)}` : ''}</small>` : '';
     const dilBunka = p.productId ? `<b>${esc(p.kod)}</b> ${esc(p.nazev)}${info}`
       : `<input data-i="${i}" data-k="nazev" value="${esc(p.nazev)}" placeholder="Název položky" style="min-height:38px" aria-label="Název položky" ${dis}>`;
     return `<tr style="cursor:default"><td>${dilBunka}</td>
@@ -246,23 +248,9 @@ async function zmenaStavu(btn, status) {
   } catch (err) { zprava($('#eMsg'), chyba(err), 'err'); btn.disabled = false; }
 }
 
-async function naskladnit(btn) {
-  const kat = akt.polozky.filter(p => p.productId && p.mnozstvi > 0);
-  if (!confirm(`Přijmout objednávku ${akt.cislo} na sklad?\n\n${kat.length} dílů z katalogu se přičte ke skladové zásobě. Pokud dorazilo jiné množství, nejdřív ho upravte a uložte.`)) return;
-  btn.disabled = true;
-  try {
-    const b = writeBatch(db);
-    for (const p of kat) {
-      b.set(doc(db, 'productAdmin', p.productId), { skladem: increment(p.mnozstvi), updatedAt: serverTimestamp() }, { merge: true });
-      b.set(doc(db, 'products', p.productId), { naSklade: true }, { merge: true });
-    }
-    b.set(doc(db, 'supplierOrders', akt.id), { status: 'prijata', naskladneno: true, receivedAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true });
-    await b.commit();
-    for (const p of kat) adm[p.productId] = { ...adm[p.productId], skladem: (Number(adm[p.productId]?.skladem) || 0) + p.mnozstvi };
-    const nov = { ...akt, status: 'prijata', naskladneno: true, receivedAt: { toDate: () => new Date() } };
-    obj[obj.findIndex(x => x.id === akt.id)] = nov; editor(nov);
-    zprava($('#eMsg'), `Naskladněno: ${kat.length} dílů. Skladová zásoba je aktualizovaná.`, 'ok');
-  } catch (err) { zprava($('#eMsg'), chyba(err), 'err'); btn.disabled = false; }
+// Příjem zboží: otevře příjemku ve Skladu (přijaté množství po položkách, i částečně), ta zvýší zásobu a zapíše pohyby
+function naskladnit() {
+  document.dispatchEvent(new CustomEvent('prijemka', { detail: akt }));
 }
 
 async function smazat() {
@@ -292,7 +280,7 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11px;colo
 <div class="top"><div><h1>Objednávka</h1><div>Číslo <b>${esc(o.cislo)}</b> · ze dne ${esc(czDatum(o.datum))}${o.termin ? ` · požadovaný termín dodání <b>${esc(czDatum(o.termin))}</b>` : ''}</div></div>
 <img src="${location.origin}/logo-light.png" alt="AGRIFIM" style="background:#2b2f35;padding:6px 10px;border-radius:8px"></div>
 <div class="cols">
-  <div><h3>Odběratel</h3><b>FIMAS s.r.o.</b> – divize AGRIFIM<br>Žďárská 424, 592 14 Nové Veselí<br>IČO 26231646, DIČ CZ26231646<br>agrifim.cz · info@fimas.cz · +420 566 667 470${o.dodaciAdresa ? `<h3 style="margin-top:10px">Dodací adresa</h3>${esc(o.dodaciAdresa)}` : ''}</div>
+  <div><h3>Odběratel</h3><b>FIMAS s.r.o.</b> – divize AGRIFIM<br>Žďárská 424, 592 14 Nové Veselí<br>IČO 26231646, DIČ CZ26231646<br>agrifim.cz · agrifim@fimas.cz · +420 566 667 470${o.dodaciAdresa ? `<h3 style="margin-top:10px">Dodací adresa</h3>${esc(o.dodaciAdresa)}` : ''}</div>
   <div><h3>Dodavatel</h3><b>${esc(d.nazev)}</b><br>${esc(d.ulice || '')}${d.ulice ? '<br>' : ''}${esc([d.psc, d.mesto].filter(Boolean).join(' '))}${d.ico ? '<br>IČO ' + esc(d.ico) : ''}${d.dic ? ', DIČ ' + esc(d.dic) : ''}${d.kontakt ? '<br>' + esc(d.kontakt) : ''}</div>
 </div>
 <table><thead><tr><th>Kód dodavatele</th><th>Položka</th><th class="r">Množství</th><th class="r">Cena/j. bez DPH</th><th class="r">Celkem bez DPH</th></tr></thead><tbody>
@@ -302,7 +290,7 @@ ${bez ? `<table class="sum" style="width:auto;margin-left:auto;margin-top:10px">
 <tr><td>Celkem bez DPH</td><td class="r">${kc2(bez)}</td></tr><tr><td>DPH ${DPH * 100} %</td><td class="r">${kc2(bez * DPH)}</td></tr>
 <tr class="big"><td>Celkem s DPH</td><td class="r">${kc2(bez * (1 + DPH))}</td></tr></table>` : ''}
 ${o.poznamka ? `<div class="note">${esc(o.poznamka).replace(/\n/g, '<br>')}</div>` : ''}
-<div class="foot">Prosíme o potvrzení objednávky a termínu dodání na info@fimas.cz.</div>
+<div class="foot">Prosíme o potvrzení objednávky a termínu dodání na agrifim@fimas.cz.</div>
 </body></html>`);
   w.document.close();
 }

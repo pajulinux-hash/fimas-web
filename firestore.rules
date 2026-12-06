@@ -108,12 +108,29 @@ service cloud.firestore {
                         && request.resource.data.status in ['prijata', 'odmitnuta']);
     }
 
-    // Objednávky: ceny přepočítává Cloud Function podle ceníku a zákaznických cen,
-    // proto je zapisuje jen server (Admin SDK pravidla obchází); zákazník čte své
+    // Objednávky zákazníků: zakládá a upravuje admin (telefon, e-mail, z nabídky); zákazník čte své (pole uid)
     match /orders/{orderId} {
       allow read: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
-      allow create: if false;
-      allow update, delete: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Interní poznámky k objednávkám – JEN admin
+    match /orderNotes/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    // Faktury: vystavuje admin z objednávky; zákazník čte své (pole customerUid), dotaz musí mít where('customerUid','==',uid)
+    match /invoices/{id} {
+      allow read: if isAdmin() || (request.auth != null && resource.data.customerUid == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
+    // Sklad: pohyby a příjemky – JEN admin
+    match /stockMoves/{id} {
+      allow read, write: if isAdmin();
+    }
+    match /stockReceipts/{id} {
+      allow read, write: if isAdmin();
     }
 
     // Oblíbené díly zákazníka: favorites/{uid} = { items: [productId…], updatedAt }

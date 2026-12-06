@@ -33,10 +33,10 @@
 <p class="muted">internetového obchodu agrifim.cz · účinné od 5. 12. 2026</p>
 
 <p class="box">Právo odstoupit od smlouvy bez udání důvodu má <b>spotřebitel</b>, a to do 14 dnů od převzetí zboží (§ 1829 OZ). Kupující – podnikatel (nákup na IČO) toto právo nemá; vrácení zboží je možné jen po dohodě s prodávajícím. Podrobnosti najdete v čl. 6 <a href="obchodni-podminky.html">obchodních podmínek</a>.</p>
-<p>Odstoupení můžete poslat jakýmkoli jednoznačným prohlášením na e-mail <a href="mailto:info@fimas.cz">info@fimas.cz</a> nebo poštou na adresu FIMAS s.r.o., Žďárská 424, 592 14 Nové Veselí. Můžete použít tento vzorový formulář: vyplňte jej, vytiskněte nebo uložte jako PDF a pošlete nám ho, případně tlačítkem níže připravte e-mail.</p>
+<p>Odstoupení můžete poslat jakýmkoli jednoznačným prohlášením na e-mail <a href="mailto:agrifim@fimas.cz">agrifim@fimas.cz</a> nebo poštou na adresu FIMAS s.r.o., Žďárská 424, 592 14 Nové Veselí. Můžete použít tento vzorový formulář: vyplňte jej, vytiskněte nebo uložte jako PDF a pošlete nám ho, případně tlačítkem níže připravte e-mail.</p>
 <h2>Vzorový formulář pro odstoupení od smlouvy</h2>
 <form class="stack" id="fOds" novalidate>
-<p><b>Adresát:</b> FIMAS s.r.o., Žďárská 424, 592 14 Nové Veselí, IČO 26231646, e-mail info@fimas.cz</p>
+<p><b>Adresát:</b> FIMAS s.r.o., Žďárská 424, 592 14 Nové Veselí, IČO 26231646, e-mail agrifim@fimas.cz</p>
 <p>Oznamuji, že tímto odstupuji od smlouvy o nákupu tohoto zboží:</p>
 <div class="grid2">
 <div class="full"><label for="oZbozi">Zboží (název, kód, množství)</label><textarea id="oZbozi"></textarea></div>
@@ -58,7 +58,7 @@
 <script>
 document.getElementById('oMail').onclick=()=>{const v=id=>document.getElementById(id).value.trim();
 const t=`Dobrý den,\n\noznamuji, že tímto odstupuji od smlouvy o nákupu tohoto zboží:\n${v('oZbozi')}\n\nČíslo objednávky / faktury: ${v('oCislo')}\nDatum převzetí: ${v('oDatum')}\nJméno a příjmení: ${v('oJmeno')}\nAdresa: ${v('oAdresa')}\nE-mail: ${v('oEmail')}${v('oUcet')?'\nČíslo účtu pro vrácení peněz: '+v('oUcet'):''}\n\nS pozdravem`;
-location.href='mailto:info@fimas.cz?subject='+encodeURIComponent('Odstoupení od smlouvy'+(v('oCislo')?' – '+v('oCislo'):''))+'&body='+encodeURIComponent(t);};
+location.href='mailto:agrifim@fimas.cz?subject='+encodeURIComponent('Odstoupení od smlouvy'+(v('oCislo')?' – '+v('oCislo'):''))+'&body='+encodeURIComponent(t);};
 </script>
 </body>
 </html>

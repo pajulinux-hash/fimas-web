@@ -42,6 +42,9 @@
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected="true" data-t="prehled" type="button">Přehled</button>
       <button role="tab" aria-selected="false" data-t="zakaznici" type="button">Zákazníci <span class="badge wait" id="cntWait" hidden></span></button>
+      <button role="tab" aria-selected="false" data-t="objednavky" type="button">Objednávky <span class="badge wait" id="cntObj" hidden></span></button>
+      <button role="tab" aria-selected="false" data-t="faktury" type="button">Faktury</button>
+      <button role="tab" aria-selected="false" data-t="sklad" type="button">Sklad</button>
       <button role="tab" aria-selected="false" data-t="produkty" type="button">Produkty a ceníky</button>
       <button role="tab" aria-selected="false" data-t="nabidky" type="button">Nabídky</button>
       <button role="tab" aria-selected="false" data-t="dodavatele" type="button">Objednávky dodavatelům</button>
@@ -63,6 +66,10 @@
         </div>
       </div>
     </div>
+
+    <div id="t-objednavky" hidden></div>
+    <div id="t-faktury" hidden></div>
+    <div id="t-sklad" hidden></div>
 
     <!-- Objednávky dodavatelům -->
     <div id="t-dodavatele" hidden></div>
@@ -93,7 +100,7 @@
     </div>
   </section>
 </main>
-<footer>AGRIFIM, skupina FIMAS s.r.o. · Autor: Pavel Juráček · Verze webu 1.023.AF001</footer>
+<footer>AGRIFIM, skupina FIMAS s.r.o. · Autor: Pavel Juráček · Verze webu 1.023.AF002</footer>
 
 <script type="module">
 import {
@@ -131,27 +138,36 @@ $('fLogin').addEventListener('submit', async e => {
   catch (err) { zprava($('lMsg'), chyba(err), 'err'); }
 });
 
-let nabMod = null;
-async function prepni(t, proZakaznika) {
-  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.t === t));
-  for (const x of ['prehled', 'zakaznici', 'produkty', 'nabidky', 'dodavatele']) $('t-' + x).hidden = x !== t;
-  if (t === 'nabidky') {
-    if (!nabMod) { nabMod = await import('./js/nabidky.js'); await nabMod.initNabidky($('t-nabidky'), zak, proZakaznika); }
-    else if (proZakaznika) nabMod.novaPro(proZakaznika);
-  }
+// Záložky se načítají až při prvním otevření
+const ZALOZKY = ['prehled', 'zakaznici', 'objednavky', 'faktury', 'sklad', 'produkty', 'nabidky', 'dodavatele'];
+const moduly = {};
+const INIT = {
+  objednavky: el => import('./js/objednavky.js').then(async m => { await m.initObjednavky(el, zak); return m; }),
+  faktury: el => import('./js/faktury.js').then(async m => { await m.initFaktury(el); return m; }),
+  sklad: el => import('./js/sklad.js').then(async m => { await m.initSklad(el); return m; }),
+  produkty: el => import('./js/produkty-admin.js').then(async m => { await m.initProdukty(el); return m; }),
+  nabidky: el => import('./js/nabidky.js').then(async m => { await m.initNabidky(el, zak); return m; }),
+  dodavatele: el => import('./js/dodavatele.js').then(async m => { await m.initDodavatele(el); return m; })
+};
+function modul(t) {
+  if (!INIT[t]) return Promise.resolve(null);
+  return moduly[t] ||= INIT[t]($('t-' + t)).catch(err => { delete moduly[t]; $('t-' + t).innerHTML = `<p class="msg err">${esc(chyba(err))}</p>`; return null; });
 }
-document.addEventListener('nova-nabidka', e => prepni('nabidky', e.detail));
-document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
-  prepni(b.dataset.t);
-  if (b.dataset.t === 'dodavatele' && !$('t-dodavatele').dataset.ok) {
-    $('t-dodavatele').dataset.ok = 1;
-    import('./js/dodavatele.js').then(m => m.initDodavatele($('t-dodavatele'))).catch(err => { $('t-dodavatele').innerHTML = `<p class="msg err">${esc(chyba(err))}</p>`; });
-  }
-  if (b.dataset.t === 'produkty' && !$('t-produkty').dataset.ok) {
-    $('t-produkty').dataset.ok = 1;
-    import('./js/produkty-admin.js').then(m => m.initProdukty($('t-produkty'))).catch(err => { $('t-produkty').innerHTML = `<p class="msg err">${esc(chyba(err))}</p>`; });
-  }
-}));
+async function prepni(t) {
+  document.querySelectorAll('.tabs button').forEach(x => x.setAttribute('aria-selected', x.dataset.t === t));
+  for (const x of ZALOZKY) $('t-' + x).hidden = x !== t;
+  return modul(t);
+}
+// po změně dat v jiné záložce ji při dalším otevření načíst znovu
+function zneplatnit(t) { if (moduly[t]) moduly[t].then(m => m?.obnov?.()); }
+document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => prepni(b.dataset.t)));
+document.addEventListener('nova-nabidka', async e => { const m = await prepni('nabidky'); m?.novaPro(e.detail); });
+document.addEventListener('objednavka-z-nabidky', async e => { const m = await prepni('objednavky'); m?.zNabidky(e.detail); });
+document.addEventListener('prijemka', async e => { const m = await prepni('sklad'); m?.prijemkaZObjednavky(e.detail); });
+document.addEventListener('otevrit-fakturu', async e => { const m = await prepni('faktury'); await m?.obnov(e.detail); });
+document.addEventListener('faktura-vystavena', () => { zneplatnit('faktury'); zneplatnit('sklad'); });
+document.addEventListener('faktura-zmenena', () => { zneplatnit('objednavky'); zneplatnit('sklad'); });
+document.addEventListener('od-zmena', () => { if (moduly.dodavatele) { delete moduly.dodavatele; $('t-dodavatele').innerHTML = ''; } zneplatnit('objednavky'); });
 
 const stav = z => z.approval?.approved ? 'schvalen' : z.approval?.rejected ? 'zamitnut' : 'ceka';
 const STAV = { ceka: '<span class="badge wait">čeká</span>', schvalen: '<span class="badge ok">schválen</span>', zamitnut: '<span class="badge no">zamítnut</span>' };
@@ -182,13 +198,15 @@ function prehled() {
   $('kWait').textContent = ceka;
   $('cntWait').hidden = !ceka; $('cntWait').textContent = ceka;
   $('kObj').textContent = letos.length;
+  const otev = obj.filter(o => ['nova', 'potvrzena', 'castecne'].includes(o.status)).length;
+  $('cntObj').hidden = !otev; $('cntObj').textContent = otev;
   $('kObrat').textContent = kc(letos.reduce((s, o) => s + (Number(o.totalBezDph ?? o.total) || 0), 0));
   const mes = Array.from({ length: 12 }, (_, i) => {
     const suma = letos.filter(o => o.createdAt.toDate().getMonth() === i).reduce((s, o) => s + (Number(o.totalBezDph ?? o.total) || 0), 0);
     return [new Date(rok, i).toLocaleDateString('cs-CZ', { month: 'long' }), suma, kc(suma)];
   });
   bary($('bMesice'), mes);
-  $('bMesiceNote').textContent = obj.length ? '' : 'Zatím žádné objednávky. Statistika se začne plnit, jakmile spustíme košík a objednávky.';
+  $('bMesiceNote').textContent = obj.length ? '' : 'Zatím žádné objednávky. Statistika se začne plnit s první objednávkou (záložka Objednávky).';
   bary($('bTypy'), Object.entries(TYPY).map(([k, n]) => [n, zak.filter(z => z.typZakaznika === k).length]));
   bary($('bKat'), KATEGORIE.map(k => ['Kategorie ' + nazevKat(k), zak.filter(z => z.approval?.approved && z.approval.priceGroup === k).length]));
 }
@@ -234,6 +252,7 @@ function detail(uid) {
       <div class="grid2">
         <div><label for="dBon">Bonita</label><select id="dBon"><option value="">– neurčeno –</option>${opt(BONITA, k.bonita)}</select></div>
         <div><label for="dMor">Platební morálka</label><select id="dMor"><option value="">– zatím bez zkušenosti –</option>${opt(MORALKA, k.platebniMoral)}</select></div>
+        <div><label for="dCod">Číslo odběratele <small>(jako ve WinFASu, tiskne se na fakturu)</small></label><input id="dCod" value="${esc(k.cisloOdberatele ?? '')}"></div>
         <div><label for="dSpl">Splatnost faktur (dní)</label><input id="dSpl" type="number" min="0" step="1" value="${esc(k.splatnostDni ?? '')}"></div>
         <div><label for="dLim">Kreditní limit (Kč)</label><input id="dLim" type="number" min="0" step="1000" value="${esc(k.kreditLimit ?? '')}"></div>
         <div class="full"><label for="dPoz">Poznámka</label><textarea id="dPoz">${esc(k.poznamka ?? '')}</textarea></div>
@@ -248,8 +267,10 @@ function detail(uid) {
       <div class="kpi"><b>${jeho.length}</b><span>objednávek</span></div>
       <div class="kpi"><b>${kc(obrat)}</b><span>obrat bez DPH</span></div>
       <div class="kpi"><b>${posl ? new Date(posl).toLocaleDateString('cs-CZ') : '–'}</b><span>poslední objednávka</span></div>
-    </div>`;
+    </div>
+    <div class="row"><button class="btn ghost small" type="button" id="zNovaObj">Nová objednávka pro zákazníka</button></div>`;
   $('fDet').addEventListener('submit', e => ulozit(e, z));
+  $('zNovaObj').onclick = async () => { const m = await prepni('objednavky'); m?.novaPro(z.uid); };
   if (z.approval?.approved) import('./js/nabidky.js').then(m => m.fixniCeny($('fixCeny'), z));
   oblibeneZakaznika(z.uid);
   if (matchMedia('(max-width:860px)').matches) $('detail').scrollIntoView({ behavior: 'smooth' });
@@ -279,6 +300,7 @@ async function ulozit(e, z) {
   if (st === 'schvalen' && !z.approval?.approved) approval.approvedAt = serverTimestamp();
   const karta = {
     bonita: $('dBon').value || null, platebniMoral: $('dMor').value || null,
+    cisloOdberatele: $('dCod').value.trim(),
     splatnostDni: $('dSpl').value === '' ? null : Number($('dSpl').value),
     kreditLimit: $('dLim').value === '' ? null : Number($('dLim').value),
     poznamka: $('dPoz').value.trim(), updatedAt: serverTimestamp()

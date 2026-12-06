@@ -88,6 +88,7 @@
     <div class="stack">
       <div class="card stack" id="uStav"></div>
       <div class="card stack" id="uNab" hidden></div>
+      <div class="card stack" id="uDok" hidden></div>
       <div class="card stack favs" id="uFav"><h2>Oblíbené díly</h2><p class="muted">Načítám…</p></div>
       <form class="card stack" id="fProfil" novalidate>
         <h2>Údaje o firmě</h2>
@@ -109,7 +110,7 @@
     </div>
   </section>
 </main>
-<footer>AGRIFIM, skupina FIMAS s.r.o. · <a href="obchodni-podminky.html">Obchodní podmínky</a> · <a href="ochrana-osobnich-udaju.html">Ochrana osobních údajů</a> · Verze webu 1.023.AF001</footer>
+<footer>AGRIFIM, skupina FIMAS s.r.o. · <a href="obchodni-podminky.html">Obchodní podmínky</a> · <a href="ochrana-osobnich-udaju.html">Ochrana osobních údajů</a> · Verze webu 1.023.AF002</footer>
 
 <script type="module">
 import {
@@ -218,15 +219,42 @@ async function ucet() {
   let schv = null;
   try { const s = await getDoc(doc(db, 'approvals', user.uid)); schv = s.exists() ? s.data() : null; } catch {}
   mojeNabidky();
+  mojeDoklady();
   mojeOblibene();
   const admin = isAdminUser(user) ? '<p><a class="btn" href="admin.html">Otevřít administraci</a></p>' : '';
   if (schv?.approved) {
     st.innerHTML = `<h2><span class="badge ok">Schválený zákazník</span></h2><p>Váš účet je schválený. Při prohlížení e-shopu uvidíte své ceny bez DPH.</p>${admin}`;
   } else if (schv && schv.approved === false && schv.rejected) {
-    st.innerHTML = `<h2><span class="badge no">Registrace nebyla schválena</span></h2><p>Pokud jde o omyl, ozvěte se nám na info@fimas.cz.</p>${admin}`;
+    st.innerHTML = `<h2><span class="badge no">Registrace nebyla schválena</span></h2><p>Pokud jde o omyl, ozvěte se nám na agrifim@fimas.cz.</p>${admin}`;
   } else {
     st.innerHTML = `<h2><span class="badge wait">Čeká na schválení</span></h2><p>Děkujeme za registraci${profil.typZakaznika ? ' (' + esc(TYPY[profil.typZakaznika]) + ')' : ''}. Vaši žádost posoudíme a ozveme se. Do té doby uvidíte sortiment bez cen.</p>${admin}`;
   }
+}
+
+// Objednávky a faktury zákazníka (zakládá je AGRIFIM, zákazník je jen čte)
+async function mojeDoklady() {
+  const box = $('uDok');
+  let ob = [], fa = [];
+  try {
+    const [o, f] = await Promise.all([getDocs(query(collection(db, 'orders'), where('uid', '==', user.uid))), getDocs(query(collection(db, 'invoices'), where('customerUid', '==', user.uid)))]);
+    ob = o.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.status !== 'storno').sort((a, b) => String(b.cislo).localeCompare(String(a.cislo), 'cs', { numeric: true }));
+    fa = f.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.status !== 'storno').sort((a, b) => String(b.cislo).localeCompare(String(a.cislo), 'cs', { numeric: true }));
+  } catch { return; }
+  box.hidden = !ob.length && !fa.length;
+  if (box.hidden) return;
+  const ST = { nova: 'přijatá', potvrzena: 'potvrzená', castecne: 'částečně dodaná', vyrizena: 'vyřízená' };
+  const kc2 = n => (Number(n) || 0).toLocaleString('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Kč';
+  box.innerHTML = `<h2>Moje objednávky a faktury</h2>
+    ${ob.length ? `<div class="scroll"><table><thead><tr><th>Objednávka</th><th>Přijata</th><th class="r">Bez DPH</th><th>Stav</th></tr></thead><tbody>
+      ${ob.map(o => `<tr style="cursor:default"><td><b>${esc(o.cislo)}</b><br><small class="muted">${(o.polozky || []).map(p => esc(p.kod || p.nazev) + ' ' + esc(p.mnozstvi) + '×' + (p.dodano && p.dodano < p.mnozstvi ? ' (dodáno ' + esc(p.dodano) + ')' : '')).join(', ')}</small></td>
+        <td>${esc(czDatum(o.datum))}</td><td class="r">${kc(o.totalBezDph || 0)}</td><td><span class="badge ${o.status === 'vyrizena' ? 'ok' : 'wait'}">${ST[o.status] || esc(o.status)}</span></td></tr>`).join('')}
+      </tbody></table></div>` : ''}
+    ${fa.length ? `<div class="scroll"><table><thead><tr><th>Faktura</th><th>Vystavena</th><th>Splatnost</th><th class="r">Částka s DPH</th><th>Stav</th><th></th></tr></thead><tbody>
+      ${fa.map(f => `<tr style="cursor:default"><td><b>${esc(f.cislo)}</b>${f.orderCislo ? `<br><small class="muted">obj. ${esc(f.orderCislo)}</small>` : ''}</td><td>${esc(czDatum(f.datumVystaveni))}</td><td>${esc(czDatum(f.splatnost))}</td>
+        <td class="r">${kc2(f.kUhrade)}</td><td><span class="badge ${f.status === 'zaplacena' ? 'ok' : 'wait'}">${f.status === 'zaplacena' ? 'uhrazená' : 'k úhradě'}</span></td>
+        <td><button class="btn ghost small" type="button" data-fa="${esc(f.id)}">Faktura / PDF</button></td></tr>`).join('')}
+      </tbody></table></div>` : ''}`;
+  box.querySelectorAll('[data-fa]').forEach(b => b.onclick = async () => { const { tiskFaktury } = await import('./js/doklady.js'); tiskFaktury(fa.find(f => f.id === b.dataset.fa)); });
 }
 
 // Nabídky zákazníka: vidí odeslané, přijaté a odmítnuté (koncepty ne)

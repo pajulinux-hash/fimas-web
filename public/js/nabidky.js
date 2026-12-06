@@ -43,7 +43,7 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11px;colo
 <div class="top"><div><h1>Cenová nabídka</h1><div>Číslo <b>${esc(o.cislo)}</b> · vystavena ${esc(czDatum(o.datum))}${o.platnostDo ? ` · platí do <b>${esc(czDatum(o.platnostDo))}</b>` : ''}</div></div>
 <img src="${location.origin}/logo-light.png" alt="AGRIFIM" style="background:#23262b;padding:6px 10px;border-radius:6px"></div>
 <div class="cols">
-  <div><h3>Dodavatel</h3><b>FIMAS s.r.o.</b> – divize AGRIFIM<br>Žďárská 424, 592 14 Nové Veselí<br>IČO 26231646, DIČ CZ26231646<br>agrifim.cz · info@fimas.cz · +420 566 667 470</div>
+  <div><h3>Dodavatel</h3><b>FIMAS s.r.o.</b> – divize AGRIFIM<br>Žďárská 424, 592 14 Nové Veselí<br>IČO 26231646, DIČ CZ26231646<br>agrifim.cz · agrifim@fimas.cz · +420 566 667 470</div>
   <div><h3>Odběratel</h3><b>${esc(z.firma)}</b><br>${esc(z.ulice || '')}${z.ulice ? '<br>' : ''}${esc([z.psc, z.mesto].filter(Boolean).join(' '))}${z.ico ? '<br>IČO ' + esc(z.ico) : ''}${z.dic ? ', DIČ ' + esc(z.dic) : ''}${z.jmeno ? '<br>' + esc(z.jmeno) : ''}</div>
 </div>
 <table><thead><tr><th>Kód</th><th>Položka</th><th class="r">Množství</th><th class="r">Cena/j. bez DPH</th><th class="r">Celkem bez DPH</th></tr></thead><tbody>
@@ -54,7 +54,7 @@ ${(o.polozky || []).map(p => `<tr><td>${esc(p.kod)}</td><td>${esc(p.nazev)}</td>
 <tr class="big"><td>Celkem s DPH</td><td class="r">${kc2(bez + dph)}</td></tr></table>
 ${o.fixDo ? `<div class="note">Ceny uvedené v nabídce pro vás po přijetí zafixujeme do ${esc(czDatum(o.fixDo))}.</div>` : ''}
 ${o.poznamka ? `<div class="note">${esc(o.poznamka).replace(/\n/g, '<br>')}</div>` : ''}
-<div class="foot">Nabídku můžete přijmout ve svém zákaznickém účtu na agrifim.cz nebo odpovědí na info@fimas.cz. Ceny jsou uvedeny v Kč.</div>
+<div class="foot">Nabídku můžete přijmout ve svém zákaznickém účtu na agrifim.cz nebo odpovědí na agrifim@fimas.cz. Ceny jsou uvedeny v Kč.</div>
 </body></html>`);
   w.document.close();
 }
@@ -150,6 +150,7 @@ function editor(o) {
       ${zamceno ? '' : '<button class="btn ghost" type="button" id="oUloz">Uložit koncept</button><button class="btn" type="button" id="oOdes">Uložit a zpřístupnit zákazníkovi</button>'}
       ${o.id ? '<button class="btn ghost" type="button" id="oTisk">Tisk / PDF</button><button class="btn ghost" type="button" id="oMail">E-mail zákazníkovi</button>' : ''}
       ${o.status === 'prijata' && o.fixDo && !o.zafixovano ? '<button class="btn" type="button" id="oFixBtn">Zafixovat ceny</button>' : ''}
+      ${o.status === 'prijata' ? '<button class="btn ghost" type="button" id="oObjBtn">Vytvořit objednávku</button>' : ''}
       ${o.id && o.status === 'koncept' ? '<button class="btn ghost" type="button" id="oDel">Smazat</button>' : ''}
     </div>
     ${o.status === 'odeslana' ? '<p class="muted" style="margin:0">Zákazník nabídku vidí ve svém účtu a může ji přijmout nebo odmítnout. Úpravou se nabídka znovu zpřístupní v novém znění.</p>' : ''}
@@ -174,6 +175,7 @@ function editor(o) {
   $('#oTisk') && ($('#oTisk').onclick = () => tisk(akt));
   $('#oMail') && ($('#oMail').onclick = () => mail(akt));
   $('#oFixBtn') && ($('#oFixBtn').onclick = e => zafixovat(e.target, akt));
+  $('#oObjBtn') && ($('#oObjBtn').onclick = () => document.dispatchEvent(new CustomEvent('objednavka-z-nabidky', { detail: akt })));
   $('#oDel') && ($('#oDel').onclick = smazat);
   det.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }

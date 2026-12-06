@@ -6,7 +6,7 @@ import {
   sendEmailVerification, sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
 import {
-  getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, orderBy, serverTimestamp, writeBatch, addDoc, deleteField, increment
+  getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, orderBy, serverTimestamp, writeBatch, addDoc, deleteField, increment, runTransaction
 } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
 
 export const app = initializeApp({
@@ -61,5 +61,5 @@ export const chyba = e => ({
 export {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendEmailVerification,
   sendPasswordResetEmail, signOut, GoogleAuthProvider, signInWithPopup,
-  doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, orderBy, serverTimestamp, writeBatch, addDoc, deleteField, increment
+  doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, query, where, orderBy, serverTimestamp, writeBatch, addDoc, deleteField, increment, runTransaction
 };
