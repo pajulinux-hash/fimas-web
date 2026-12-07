@@ -6,6 +6,7 @@ import {
 import {
   nactiProdukty, nactiCeny, pasujeNaStroj, bezDiak, kcZ, strojeText, oemText, objednatSeznam, formularObjednavky
 } from './zakaznik.js';
+import { sNahledem, nahled } from './nahledy.js';
 
 const MAX_POLOZEK = 300;
 const jednotka = p => p?.jednotka || 'ks';
@@ -110,7 +111,7 @@ export async function initSeznamy(box, user) {
       <p class="muted" style="margin:0">${s.znacka || s.typ ? 'Stroj: <b>' + esc(nazevStroje(s)) + '</b> · ' : ''}${polozky.length} ${polozky.length === 1 ? 'položka' : polozky.length < 5 ? 'položky' : 'položek'}${ceny.stav === 'schvalen' ? '' : ' · ceny uvidíte po schválení účtu'}</p>
       <div class="msg" role="status" data-m></div>
       ${polozky.length ? `<div class="scroll"><table><thead><tr><th>Díl</th><th class="r" style="width:120px">Množství</th>${ceny.stav === 'schvalen' ? '<th class="r">Cena/j.</th><th class="r">Celkem</th>' : ''}<th></th></tr></thead><tbody>
-        ${sCenou.map((x, i) => `<tr style="cursor:default"><td>${x.p ? `<a href="/#produkt=${encodeURIComponent(x.p.id)}"><b>${esc(x.p.kod)}</b> ${esc(x.p.nazev)}</a>${x.p.naSklade ?? (x.p.skladem > 0) ? ' <small style="color:var(--ok)">skladem</small>' : ''}` : '<span class="muted">Díl už v nabídce není</span>'}</td>
+        ${sCenou.map((x, i) => `<tr style="cursor:default"><td>${x.p ? sNahledem(x.p.id, `<a href="/#produkt=${encodeURIComponent(x.p.id)}"><b>${esc(x.p.kod)}</b> ${esc(x.p.nazev)}</a>${x.p.naSklade ?? (x.p.skladem > 0) ? ' <small style="color:var(--ok)">skladem</small>' : ''}`) : '<span class="muted">Díl už v nabídce není</span>'}</td>
           <td class="r"><input type="number" min="1" step="1" inputmode="numeric" value="${esc(x.mnozstvi)}" data-q="${i}" aria-label="Množství" style="width:90px;min-height:38px;text-align:right"> <small>${esc(jednotka(x.p))}</small></td>
           ${ceny.stav === 'schvalen' ? `<td class="r" style="white-space:nowrap">${x.c ? kcZ(x.c.c) + (x.c.fix ? '<br><small class="muted">vaše cena</small>' : '') : '<small class="muted">na dotaz</small>'}</td><td class="r" style="white-space:nowrap">${x.c ? kcZ(x.c.c * x.mnozstvi) : ''}</td>` : ''}
           <td><button class="btn ghost small" type="button" data-del="${i}" aria-label="Odebrat ze seznamu">✕</button></td></tr>`).join('')}
@@ -120,7 +121,7 @@ export async function initSeznamy(box, user) {
         <div style="position:relative"><label for="sqAdd">Přidat díl <small>(kód, název, originální číslo nebo stroj)</small></label><input id="sqAdd" type="search" autocomplete="off" placeholder="např. 053090, dláto, Terrano">
           <div class="sug" data-sug hidden></div></div>
         ${navrhy.length ? `<details${ukazNavrhy ? ' open' : ''}><summary style="cursor:pointer;font:600 15px Montserrat,sans-serif">Díly, které pasují na ${esc(nazevStroje(s))} (${navrhy.length})</summary>
-          <ul class="sugl">${navrhy.map(p => `<li><span><b>${esc(p.kod)}</b> ${esc(p.nazev)}<br><small class="muted">${esc(strojeText(p.stroje))}</small></span><button class="btn ghost small" type="button" data-add="${esc(p.id)}">Přidat</button></li>`).join('')}</ul>
+          <ul class="sugl">${navrhy.map(p => `<li>${nahled(p.id)}<span style="flex:1"><b>${esc(p.kod)}</b> ${esc(p.nazev)}<br><small class="muted">${esc(strojeText(p.stroje))}</small></span><button class="btn ghost small" type="button" data-add="${esc(p.id)}">Přidat</button></li>`).join('')}</ul>
           ${navrhy.length > 1 ? `<button class="btn ghost small" type="button" data-a="pridatVse">Přidat všechny (${navrhy.length})</button>` : ''}</details>` : ''}
       </div>
       <div class="row">${polozky.some(x => x.p) ? `<button class="btn" type="button" data-a="objednat"${ceny.stav === 'schvalen' ? '' : ' disabled title="Objednávat mohou schválení zákazníci"'}>Objednat seznam</button><button class="btn ghost" type="button" data-a="tisk">Tisk / PDF</button>` : ''}

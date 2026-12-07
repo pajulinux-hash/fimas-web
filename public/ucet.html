@@ -125,6 +125,7 @@ import { tisk, soucet, czDatum, STAVY } from './js/nabidky.js';
 import { oblibene } from './js/oblibene.js';
 import { oznacitZobrazeno, odznakAplikace, objednatNabidku, formularObjednavky } from './js/zakaznik.js';
 import { initSeznamy } from './js/seznamy.js';
+import { sNahledem, nahled } from './js/nahledy.js';
 
 const $ = id => document.getElementById(id);
 const navrat = { url: location.origin + '/ucet.html' };
@@ -272,7 +273,7 @@ async function mojeDoklady() {
         <td>${r.status === 'nova' ? `<button class="btn ghost small" type="button" data-zrus="${esc(r.id)}">Zrušit</button>` : ''}</td></tr>`).join('')}
       </tbody></table></div>` : ''}
     ${ob.length ? `<div class="scroll"><table><thead><tr><th>Objednávka</th><th>Přijata</th><th class="r">Bez DPH</th><th>Stav</th></tr></thead><tbody>
-      ${ob.map(o => `<tr style="cursor:default"><td><b>${esc(o.cislo)}</b><br><small class="muted">${(o.polozky || []).map(p => esc(p.kod || p.nazev) + ' ' + esc(p.mnozstvi) + '×' + (p.dodano && p.dodano < p.mnozstvi ? ' (dodáno ' + esc(p.dodano) + ')' : '')).join(', ')}</small></td>
+      ${ob.map(o => `<tr style="cursor:default"><td><b>${esc(o.cislo)}</b>${(o.polozky || []).map(p => `<div class="nhrow" style="margin-top:6px">${nahled(p.productId)}<small class="muted">${esc(p.kod || p.nazev)} ${esc(p.mnozstvi)}×${p.dodano && p.dodano < p.mnozstvi ? ' (dodáno ' + esc(p.dodano) + ')' : ''}</small></div>`).join('')}</td>
         <td>${esc(czDatum(o.datum))}</td><td class="r">${kc(o.totalBezDph || 0)}</td><td><span class="badge ${o.status === 'vyrizena' ? 'ok' : 'wait'}">${ST[o.status] || esc(o.status)}</span></td></tr>`).join('')}
       </tbody></table></div>` : ''}
     ${fa.length ? `<div class="scroll"><table><thead><tr><th>Faktura</th><th>Vystavena</th><th>Splatnost</th><th class="r">Částka s DPH</th><th>Stav</th><th></th></tr></thead><tbody>
@@ -311,7 +312,7 @@ async function mojeNabidky() {
       <summary style="cursor:pointer;font:600 15px Montserrat,sans-serif">${!o.zobrazenoAt && o.status === 'odeslana' && !prop ? '<span class="badge new">nová</span> ' : ''}Nabídka ${esc(o.cislo)} · ${kc(soucet(o.polozky || []))} bez DPH · ${prop ? '<span class="badge no">propadlá</span>' : STAVY[o.status]}${z ? ' <span class="badge ok">objednáno</span>' : ''}</summary>
       <p class="muted">Vystavena ${esc(czDatum(o.datum))}${o.platnostDo ? ', platí do ' + esc(czDatum(o.platnostDo)) : ''}${o.fixDo ? '. Po přijetí vám ceny zafixujeme do ' + esc(czDatum(o.fixDo)) : ''}.</p>
       <div class="scroll"><table><thead><tr><th>Položka</th><th class="r">Množství</th><th class="r">Cena/j.</th><th class="r">Celkem</th></tr></thead><tbody>
-      ${(o.polozky || []).map(p => `<tr style="cursor:default"><td><b>${esc(p.kod)}</b> ${esc(p.nazev)}</td><td class="r">${esc(p.mnozstvi)} ${esc(p.jednotka || 'ks')}</td><td class="r">${kc(p.cena)}</td><td class="r">${kc(p.mnozstvi * p.cena)}</td></tr>`).join('')}
+      ${(o.polozky || []).map(p => `<tr style="cursor:default"><td>${sNahledem(p.productId, `<b>${esc(p.kod)}</b> ${esc(p.nazev)}`)}</td><td class="r">${esc(p.mnozstvi)} ${esc(p.jednotka || 'ks')}</td><td class="r">${kc(p.cena)}</td><td class="r">${kc(p.mnozstvi * p.cena)}</td></tr>`).join('')}
       </tbody></table></div>
       ${o.poznamka ? `<p>${esc(o.poznamka)}</p>` : ''}
       <div class="msg" role="status" data-m="${esc(o.id)}"></div>

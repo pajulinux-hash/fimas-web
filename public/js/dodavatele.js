@@ -8,6 +8,7 @@ import {
   db, esc, kc, chyba,
   doc, setDoc, deleteDoc, collection, getDocs, serverTimestamp, writeBatch, increment
 } from './fb.js';
+import { sNahledem, fotkyProTisk, TISK_CSS, tiskFoto } from './nahledy.js';
 
 export const STAVY_OD = {
   koncept: '<span class="badge no">koncept</span>',
@@ -190,7 +191,7 @@ function polozky(zamceno = ['prijata', 'storno', 'castecne'].includes(akt.status
     const info = p.productId ? `<br><small class="muted">${sk != null ? `skladem ${esc(sk)} ${esc(p.jednotka || 'ks')}` : 'sklad neuveden'}${p.prijato ? ` · přijato ${esc(p.prijato)}` : ''}</small>` : '';
     const dilBunka = p.productId ? `<b>${esc(p.kod)}</b> ${esc(p.nazev)}${info}`
       : `<input data-i="${i}" data-k="nazev" value="${esc(p.nazev)}" placeholder="Název položky" style="min-height:38px" aria-label="Název položky" ${dis}>`;
-    return `<tr style="cursor:default"><td>${dilBunka}</td>
+    return `<tr style="cursor:default"><td>${p.productId ? sNahledem(p.productId, dilBunka) : dilBunka}</td>
       <td><input data-i="${i}" data-k="kodDodavatele" value="${esc(p.kodDodavatele || '')}" style="width:130px;min-height:38px" aria-label="Kód dodavatele" ${dis}></td>
       <td class="r"><input data-i="${i}" data-k="mnozstvi" type="number" min="0" step="1" value="${esc(p.mnozstvi)}" style="width:90px;min-height:38px" aria-label="Množství" ${dis}></td>
       <td class="r"><input data-i="${i}" data-k="cena" type="number" min="0" step="0.01" value="${esc(p.cena)}" style="width:120px;min-height:38px" aria-label="Nákupní cena za jednotku" ${dis}></td>
@@ -260,10 +261,13 @@ async function smazat() {
 }
 
 // ---------- tisk / PDF a e-mail ----------
-function tisk(o) {
+async function tisk(o) {
   const d = o.dodavatel || {}, bez = soucet(o.polozky || []);
   const w = open('', '_blank');
   if (!w) return alert('Prohlížeč zablokoval nové okno. Povolte prosím vyskakovací okna pro agrifim.cz.');
+  w.document.write('<p style="font:14px Arial;margin:24px">Připravuji objednávku…</p>');
+  const foto = await fotkyProTisk(o.polozky);
+  w.document.open();
   w.document.write(`<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><title>Objednávka ${esc(o.cislo)}</title>
 <style>
 @page{size:A4;margin:16mm}body{font:12px/1.5 Inter,Arial,sans-serif;color:#2a2e34;margin:0}
@@ -274,7 +278,7 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11px;colo
 .r{text-align:right;white-space:nowrap}.sum td{border:0;padding:3px 6px}.sum .big td{font-weight:700;font-size:14px;border-top:2px solid #2a2e34;padding-top:8px}
 .note{margin-top:18px;padding:10px 12px;background:#f7f5f1;border-radius:8px}.foot{margin-top:28px;color:#646a72;font-size:11px}
 @media screen{body{max-width:800px;margin:24px auto;padding:0 16px}.print{position:fixed;top:12px;right:12px;font:600 14px Arial;background:#ec7a1c;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}}
-@media print{.print{display:none}}
+@media print{.print{display:none}}${TISK_CSS}
 </style></head><body>
 <button class="print" onclick="print()">Tisk / uložit jako PDF</button>
 <div class="top"><div><h1>Objednávka</h1><div>Číslo <b>${esc(o.cislo)}</b> · ze dne ${esc(czDatum(o.datum))}${o.termin ? ` · požadovaný termín dodání <b>${esc(czDatum(o.termin))}</b>` : ''}</div></div>
@@ -283,8 +287,8 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11px;colo
   <div><h3>Odběratel</h3><b>FIMAS s.r.o.</b> – divize AGRIFIM<br>Žďárská 424, 592 14 Nové Veselí<br>IČO 26231646, DIČ CZ26231646<br>agrifim.cz · agrifim@fimas.cz · +420 566 667 470${o.dodaciAdresa ? `<h3 style="margin-top:10px">Dodací adresa</h3>${esc(o.dodaciAdresa)}` : ''}</div>
   <div><h3>Dodavatel</h3><b>${esc(d.nazev)}</b><br>${esc(d.ulice || '')}${d.ulice ? '<br>' : ''}${esc([d.psc, d.mesto].filter(Boolean).join(' '))}${d.ico ? '<br>IČO ' + esc(d.ico) : ''}${d.dic ? ', DIČ ' + esc(d.dic) : ''}${d.kontakt ? '<br>' + esc(d.kontakt) : ''}</div>
 </div>
-<table><thead><tr><th>Kód dodavatele</th><th>Položka</th><th class="r">Množství</th><th class="r">Cena/j. bez DPH</th><th class="r">Celkem bez DPH</th></tr></thead><tbody>
-${(o.polozky || []).map(p => `<tr><td>${esc(p.kodDodavatele || '')}</td><td>${esc(p.nazev)}${p.kod ? `<br><small style="color:#646a72">náš kód ${esc(p.kod)}</small>` : ''}</td><td class="r">${esc(p.mnozstvi)} ${esc(p.jednotka || 'ks')}</td><td class="r">${p.cena ? kc2(p.cena) : ''}</td><td class="r">${p.cena ? kc2(p.mnozstvi * p.cena) : ''}</td></tr>`).join('')}
+<table><thead><tr><th></th><th>Kód dodavatele</th><th>Položka</th><th class="r">Množství</th><th class="r">Cena/j. bez DPH</th><th class="r">Celkem bez DPH</th></tr></thead><tbody>
+${(o.polozky || []).map(p => `<tr>${tiskFoto(foto, p.productId)}<td>${esc(p.kodDodavatele || '')}</td><td>${esc(p.nazev)}${p.kod ? `<br><small style="color:#646a72">náš kód ${esc(p.kod)}</small>` : ''}</td><td class="r">${esc(p.mnozstvi)} ${esc(p.jednotka || 'ks')}</td><td class="r">${p.cena ? kc2(p.cena) : ''}</td><td class="r">${p.cena ? kc2(p.mnozstvi * p.cena) : ''}</td></tr>`).join('')}
 </tbody></table>
 ${bez ? `<table class="sum" style="width:auto;margin-left:auto;margin-top:10px">
 <tr><td>Celkem bez DPH</td><td class="r">${kc2(bez)}</td></tr><tr><td>DPH ${DPH * 100} %</td><td class="r">${kc2(bez * DPH)}</td></tr>

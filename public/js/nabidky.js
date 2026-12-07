@@ -6,6 +6,7 @@ import {
   db, esc, kc, chyba, TYPY, KATEGORIE, nazevKat,
   doc, getDoc, setDoc, deleteDoc, collection, getDocs, serverTimestamp, writeBatch, addDoc
 } from './fb.js';
+import { sNahledem, fotkyProTisk, TISK_CSS, tiskFoto } from './nahledy.js';
 
 export const DPH = 0.21;
 export const STAVY = {
@@ -23,10 +24,13 @@ export const soucet = polozky => polozky.reduce((s, p) => s + (Number(p.mnozstvi
 export const platnaFix = v => v?.price != null && (!v.validFrom || v.validFrom <= dnes()) && (!v.validTo || v.validTo >= dnes());
 
 // ---------- Tisk / PDF (admin i zákazník) ----------
-export function tisk(o) {
+export async function tisk(o) {
   const z = o.zakaznik || {}, bez = soucet(o.polozky || []), dph = bez * DPH;
   const w = open('', '_blank');
   if (!w) return alert('Prohlížeč zablokoval nové okno. Povolte prosím vyskakovací okna pro agrifim.cz.');
+  w.document.write('<p style="font:14px Arial;margin:24px">Připravuji nabídku…</p>');
+  const foto = await fotkyProTisk(o.polozky);
+  w.document.open();
   w.document.write(`<!DOCTYPE html><html lang="cs"><head><meta charset="utf-8"><title>Nabídka ${esc(o.cislo)}</title>
 <style>
 @page{size:A4;margin:16mm}body{font:12px/1.5 Inter,Arial,sans-serif;color:#1d2025;margin:0}
@@ -37,7 +41,7 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11px;colo
 .r{text-align:right;white-space:nowrap}.sum td{border:0;padding:3px 6px}.sum .big td{font-weight:800;font-size:14px;border-top:2px solid #1d2025;padding-top:8px}
 .note{margin-top:18px;padding:10px 12px;background:#f4f3f0;border-radius:6px}.foot{margin-top:28px;color:#5b6068;font-size:11px}
 @media screen{body{max-width:800px;margin:24px auto;padding:0 16px}.print{position:fixed;top:12px;right:12px;font:700 14px Arial;background:#ec7a1c;border:0;border-radius:6px;padding:10px 16px;cursor:pointer}}
-@media print{.print{display:none}}
+@media print{.print{display:none}}${TISK_CSS}
 </style></head><body>
 <button class="print" onclick="print()">Tisk / uložit jako PDF</button>
 <div class="top"><div><h1>Cenová nabídka</h1><div>Číslo <b>${esc(o.cislo)}</b> · vystavena ${esc(czDatum(o.datum))}${o.platnostDo ? ` · platí do <b>${esc(czDatum(o.platnostDo))}</b>` : ''}</div></div>
@@ -46,8 +50,8 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:11px;colo
   <div><h3>Dodavatel</h3><b>FIMAS s.r.o.</b> – divize AGRIFIM<br>Žďárská 424, 592 14 Nové Veselí<br>IČO 26231646, DIČ CZ26231646<br>agrifim.cz · agrifim@fimas.cz · +420 566 667 470</div>
   <div><h3>Odběratel</h3><b>${esc(z.firma)}</b><br>${esc(z.ulice || '')}${z.ulice ? '<br>' : ''}${esc([z.psc, z.mesto].filter(Boolean).join(' '))}${z.ico ? '<br>IČO ' + esc(z.ico) : ''}${z.dic ? ', DIČ ' + esc(z.dic) : ''}${z.jmeno ? '<br>' + esc(z.jmeno) : ''}</div>
 </div>
-<table><thead><tr><th>Kód</th><th>Položka</th><th class="r">Množství</th><th class="r">Cena/j. bez DPH</th><th class="r">Celkem bez DPH</th></tr></thead><tbody>
-${(o.polozky || []).map(p => `<tr><td>${esc(p.kod)}</td><td>${esc(p.nazev)}</td><td class="r">${esc(p.mnozstvi)} ${esc(p.jednotka || 'ks')}</td><td class="r">${kc2(p.cena)}</td><td class="r">${kc2(p.mnozstvi * p.cena)}</td></tr>`).join('')}
+<table><thead><tr><th></th><th>Kód</th><th>Položka</th><th class="r">Množství</th><th class="r">Cena/j. bez DPH</th><th class="r">Celkem bez DPH</th></tr></thead><tbody>
+${(o.polozky || []).map(p => `<tr>${tiskFoto(foto, p.productId)}<td>${esc(p.kod)}</td><td>${esc(p.nazev)}</td><td class="r">${esc(p.mnozstvi)} ${esc(p.jednotka || 'ks')}</td><td class="r">${kc2(p.cena)}</td><td class="r">${kc2(p.mnozstvi * p.cena)}</td></tr>`).join('')}
 </tbody></table>
 <table class="sum" style="width:auto;margin-left:auto;margin-top:10px">
 <tr><td>Celkem bez DPH</td><td class="r">${kc2(bez)}</td></tr><tr><td>DPH ${DPH * 100} %</td><td class="r">${kc2(dph)}</td></tr>
@@ -182,7 +186,7 @@ function editor(o) {
 
 function polozky(zamceno = akt.status === 'prijata' || akt.status === 'odmitnuta') {
   const tb = $('#oPol');
-  tb.innerHTML = akt.polozky.length ? akt.polozky.map((p, i) => `<tr style="cursor:default"><td><b>${esc(p.kod)}</b> ${esc(p.nazev)}${p.zdroj ? `<br><small class="muted">${esc(p.zdroj)}</small>` : ''}</td>
+  tb.innerHTML = akt.polozky.length ? akt.polozky.map((p, i) => `<tr style="cursor:default"><td>${sNahledem(p.productId, `<b>${esc(p.kod)}</b> ${esc(p.nazev)}${p.zdroj ? `<br><small class="muted">${esc(p.zdroj)}</small>` : ''}`)}</td>
     <td class="r"><input data-i="${i}" data-k="mnozstvi" type="number" min="0" step="1" value="${esc(p.mnozstvi)}" style="width:90px;min-height:38px" aria-label="Množství" ${zamceno ? 'disabled' : ''}></td>
     <td class="r"><input data-i="${i}" data-k="cena" type="number" min="0" step="0.01" value="${esc(p.cena)}" style="width:130px;min-height:38px" aria-label="Cena za jednotku" ${zamceno ? 'disabled' : ''}></td>
     <td class="r" style="white-space:nowrap">${kc((Number(p.mnozstvi) || 0) * (Number(p.cena) || 0))}</td>
