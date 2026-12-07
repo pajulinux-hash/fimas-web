@@ -70,7 +70,8 @@ cd functions && npm ci && cd ..
 firebase functions:secrets:set AGRIFIM_SMTP_PASS --project agrifim-8743f   # heslo odesílací schránky (u Gmailu heslo aplikace)
 firebase deploy --only functions --project agrifim-8743f
 ```
-Při prvním nasazení se Firebase zeptá na `SMTP_USER` (odesílací schránka), `SMTP_HOST` (výchozí smtp.gmail.com),
+Odesílá se z agrifim@fimas.cz přes smtp.seznam.cz:465 (SSL), nastavení je v `functions/.env.agrifim-8743f`.
+Bez tohoto souboru se Firebase zeptá na `SMTP_USER`, `SMTP_HOST` (výchozí smtp.gmail.com),
 `SMTP_PORT` (587) a `NOTIFY_EMAIL` (agrifim@fimas.cz) a uloží je do `functions/.env.agrifim-8743f`.
 Region funkcí je europe-west1 (jako Firestore); jiný region: proměnná `FUNCTION_REGION`.
 Test šablon: `cd functions && node test.js`. Log: Firebase Console → Functions → Logs.
