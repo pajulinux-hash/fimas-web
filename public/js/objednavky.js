@@ -9,6 +9,7 @@ import {
   db, esc, kc, chyba, nazevKat,
   doc, getDoc, setDoc, deleteDoc, collection, getDocs, serverTimestamp, runTransaction, increment
 } from './fb.js';
+// orderRequests/{id} = objednávka odeslaná zákazníkem z e-shopu (z nabídky nebo z nákupního seznamu), viz firestore.rules
 import { nactiKatalog, platnaFix } from './nabidky.js';
 import {
   FIRMA, KONTAKT_EMAIL, FORMY_UHRADY, nastaveniFakturace, dalsiCisloTx, spocitej, iban, tiskFaktury,
@@ -28,7 +29,7 @@ export const OTEVRENE = ['nova', 'potvrzena', 'castecne'];
 export const zbyva = p => Math.max(0, r2((Number(p.mnozstvi) || 0) - (Number(p.dodano) || 0)));
 const soucet = l => r2(l.reduce((s, p) => s + (Number(p.mnozstvi) || 0) * (Number(p.cena) || 0), 0));
 
-let root, zak = [], produkty = [], ceniky = {}, adm = {}, karty = {}, obj = [], nabidky = [], akt = null, nast = null, rezim = 'seznam';
+let root, zak = [], produkty = [], ceniky = {}, adm = {}, karty = {}, obj = [], nabidky = [], vsechnyNab = [], pozadavky = [], akt = null, nast = null, rezim = 'seznam';
 const $ = s => root.querySelector(s);
 const zprava = (el, t, typ = '') => { if (el) { el.className = 'msg ' + typ; el.textContent = t; } };
 
@@ -38,6 +39,7 @@ export async function initObjednavky(el, zakaznici) {
     <div class="row" style="margin-bottom:14px;justify-content:space-between">
       <div class="row" role="group" aria-label="Zobrazit">
         <button class="btn small" type="button" data-r="seznam" aria-pressed="true">Objednávky</button>
+        <button class="btn ghost small" type="button" data-r="eshop" aria-pressed="false">Z e-shopu <span class="badge wait" id="oCntEs" hidden></span></button>
         <button class="btn ghost small" type="button" data-r="nedodane" aria-pressed="false">Nedodané položky <span class="badge wait" id="oCntNed" hidden></span></button>
       </div>
       <span class="muted" id="oInfo"></span>
@@ -53,6 +55,11 @@ export async function initObjednavky(el, zakaznici) {
       <div class="card scroll"><table><thead><tr><th>Číslo</th><th>Zákazník</th><th>Přijata</th><th>Termín</th><th class="r">Bez DPH</th><th>Dodáno</th><th>Stav</th></tr></thead><tbody id="oTab"></tbody></table>
       <p class="muted" id="oPrazdne" hidden>Žádné objednávky v tomto výběru.</p></div>
     </div>
+    <div id="oEs" hidden>
+      <p class="muted" style="margin:0 0 12px">Objednávky, které zákazníci odeslali sami v e-shopu z vaší nabídky nebo ze svého nákupního seznamu. Kliknutím na „Založit objednávku“ se předvyplní objednávka s cenami zákazníka, po uložení dostane číslo a zákazník ji uvidí ve svém účtu.</p>
+      <div class="card scroll"><table><thead><tr><th>Odesláno</th><th>Zákazník</th><th>Zdroj</th><th>Položky</th><th>Doprava, termín</th><th>Stav</th><th></th></tr></thead><tbody id="esTab"></tbody></table>
+      <p class="muted" id="esPrazdne" hidden>Zatím žádné objednávky z e-shopu.</p></div>
+    </div>
     <div id="oNed" hidden>
       <p class="muted" style="margin:0 0 12px">Položky objednávek, které zákazník ještě nedostal. Zelené řádky už jde ze skladu dodat celé.</p>
       <div class="card scroll"><table><thead><tr><th>Objednávka</th><th>Zákazník</th><th>Díl</th><th class="r">Chybí dodat</th><th class="r">Skladem</th><th>Termín</th></tr></thead><tbody id="nTab"></tbody></table>
@@ -65,28 +72,79 @@ export async function initObjednavky(el, zakaznici) {
   $('#oTab').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) editor(obj.find(o => o.id === tr.dataset.id)); });
   $('#oTab').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-id]'); if (tr && e.key === 'Enter') editor(obj.find(o => o.id === tr.dataset.id)); });
   $('#nTab').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) editor(obj.find(o => o.id === tr.dataset.id)); });
+  $('#esTab').addEventListener('click', e => {
+    const b = e.target.closest('[data-zal]'); if (b) return zalozitZPozadavku(pozadavky.find(r => r.id === b.dataset.zal));
+    const z = e.target.closest('[data-zam]'); if (z) return zamitnout(pozadavky.find(r => r.id === z.dataset.zam), z);
+    const o = e.target.closest('[data-oo]'); if (o) { e.preventDefault(); const x = obj.find(q => q.id === o.dataset.oo); if (x) { prepni('seznam'); editor(x); } }
+  });
   await nacti();
+  if (pozadavky.some(r => r.status === 'nova')) prepni('eshop');
 }
 
 async function nacti() {
   try {
-    const [k, o, a, c, n, s, pz] = await Promise.all([nactiKatalog(), getDocs(collection(db, 'orders')), getDocs(collection(db, 'productAdmin')),
-      getDocs(collection(db, 'customerAdmin')), getDocs(collection(db, 'offers')), nastaveniFakturace(), getDocs(collection(db, 'orderNotes'))]);
+    const [k, o, a, c, n, s, pz, rq] = await Promise.all([nactiKatalog(), getDocs(collection(db, 'orders')), getDocs(collection(db, 'productAdmin')),
+      getDocs(collection(db, 'customerAdmin')), getDocs(collection(db, 'offers')), nastaveniFakturace(), getDocs(collection(db, 'orderNotes')),
+      getDocs(collection(db, 'orderRequests')).catch(() => ({ docs: [] }))]);
+    pozadavky = rq.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => (y.createdAt?.toMillis?.() || 0) - (x.createdAt?.toMillis?.() || 0));
     const pozn = Object.fromEntries(pz.docs.map(d => [d.id, d.data().text || '']));
     produkty = k.produkty; ceniky = k.ceniky; nast = s;
     adm = Object.fromEntries(a.docs.map(d => [d.id, d.data()]));
     karty = Object.fromEntries(c.docs.map(d => [d.id, d.data()]));
     obj = o.docs.map(d => ({ id: d.id, ...d.data(), poznamkaInterni: pozn[d.id] || '' })).sort((x, y) => String(y.cislo).localeCompare(String(x.cislo), 'cs', { numeric: true }));
-    nabidky = n.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.status === 'prijata');
+    vsechnyNab = n.docs.map(d => ({ id: d.id, ...d.data() }));
+    nabidky = vsechnyNab.filter(x => x.status === 'prijata');
   } catch (err) { zprava($('#oMsgTop'), chyba(err), 'err'); return; }
-  tabulka(); nedodane();
+  tabulka(); nedodane(); eshop();
+}
+
+// ---------- objednávky z e-shopu ----------
+const ST_RQ = { nova: '<span class="badge wait">nová</span>', prevzata: '<span class="badge ok">převzata</span>', zamitnuta: '<span class="badge no">zamítnuta</span>', zrusena: '<span class="badge no">zrušena zákazníkem</span>' };
+function eshop() {
+  const nove = pozadavky.filter(r => r.status === 'nova').length;
+  $('#oCntEs').hidden = !nove; $('#oCntEs').textContent = nove;
+  $('#esPrazdne').hidden = pozadavky.length > 0;
+  $('#esTab').innerHTML = pozadavky.map(r => {
+    const z = zak.find(x => x.uid === r.uid), firma = z?.firma || r.zakaznik?.firma || r.zakaznik?.email || '';
+    return `<tr style="cursor:default${r.status === 'nova' ? ';background:var(--orsoft)' : ''}"><td>${esc(r.createdAt?.toDate?.().toLocaleString('cs-CZ', { dateStyle: 'short', timeStyle: 'short' }) || '')}</td>
+      <td><b>${esc(firma)}</b>${r.zakaznik?.jmeno ? `<br><small class="muted">${esc(r.zakaznik.jmeno)}${r.zakaznik.telefon ? ', ' + esc(r.zakaznik.telefon) : ''}</small>` : ''}</td>
+      <td>${r.zdroj === 'nabidka' ? 'nabídka <b>' + esc(r.offerCislo) + '</b>' : 'seznam „' + esc(r.seznamNazev) + '“' + (r.stroj ? `<br><small class="muted">${esc(r.stroj)}</small>` : '')}${r.cisloObjZakaznika ? `<br><small class="muted">č. zákazníka ${esc(r.cisloObjZakaznika)}</small>` : ''}</td>
+      <td><small>${(r.polozky || []).map(p => esc(p.kod || p.nazev) + ' ' + esc(p.mnozstvi) + '×').join(', ')}</small>${r.poznamka ? `<br><small class="muted">„${esc(r.poznamka)}“</small>` : ''}</td>
+      <td>${r.doprava === 'prepravce' ? 'přepravcem' : 'osobní odběr'}${r.termin ? '<br>' + esc(czDatum(r.termin)) : ''}</td>
+      <td>${ST_RQ[r.status] || esc(r.status)}${r.orderCislo ? `<br><a href="#" data-oo="${esc(r.orderId)}">${esc(r.orderCislo)}</a>` : ''}${r.duvod ? `<br><small class="muted">${esc(r.duvod)}</small>` : ''}</td>
+      <td style="white-space:nowrap">${r.status === 'nova' ? `<button class="btn small" type="button" data-zal="${esc(r.id)}">Založit objednávku</button> <button class="btn ghost small" type="button" data-zam="${esc(r.id)}">Zamítnout</button>` : ''}</td></tr>`;
+  }).join('');
+}
+
+async function zalozitZPozadavku(r) {
+  if (!r) return;
+  const z = zak.find(x => x.uid === r.uid);
+  const extra = { requestId: r.id, doprava: r.doprava || 'osobni', termin: r.termin || null,
+    poznamka: r.cisloObjZakaznika ? 'Vaše číslo objednávky: ' + r.cisloObjZakaznika : '',
+    poznamkaInterni: r.poznamka ? 'Poznámka zákazníka z e-shopu: ' + r.poznamka : '' };
+  if (r.zdroj === 'nabidka') {
+    const offer = vsechnyNab.find(n => n.id === r.offerId) || { id: r.offerId, cislo: r.offerCislo, customerUid: r.uid, zakaznik: r.zakaznik, polozky: r.polozky };
+    return zNabidky(offer, extra);
+  }
+  const pol = await Promise.all((r.polozky || []).map(async x => {
+    const p = produkty.find(q => q.id === x.productId), c = await cenaPro(r.uid, z?.approval?.priceGroup, x.productId);
+    return polozkaZ(p, { ...x, cenaKatalog: c.cena, cena: c.cena, sleva: 0 });
+  }));
+  otevritNovou({ uid: r.uid, zakaznik: zakaznikZ(z, r.zakaznik), cisloOdberatele: karty[r.uid]?.cisloOdberatele || '', objednal: r.zakaznik?.jmeno || z?.jmeno || '', zdroj: 'eshop', polozky: pol, ...extra });
+}
+async function zamitnout(r, btn) {
+  const duvod = prompt(`Zamítnout objednávku zákazníka ${r.zakaznik?.firma || ''}? Důvod uvidí zákazník ve svém účtu:`, '');
+  if (duvod === null) return;
+  btn.disabled = true;
+  try { await setDoc(doc(db, 'orderRequests', r.id), { status: 'zamitnuta', duvod: duvod.trim(), updatedAt: serverTimestamp() }, { merge: true }); Object.assign(r, { status: 'zamitnuta', duvod: duvod.trim() }); eshop(); }
+  catch (err) { zprava($('#oMsgTop'), chyba(err), 'err'); btn.disabled = false; }
 }
 export async function obnov() { if (root) await nacti(); }
 
 function prepni(r) {
   rezim = r;
   root.querySelectorAll('[data-r]').forEach(b => { const on = b.dataset.r === r; b.setAttribute('aria-pressed', on); b.className = 'btn small' + (on ? '' : ' ghost'); });
-  $('#oSeznam').hidden = r !== 'seznam'; $('#oNed').hidden = r !== 'nedodane';
+  $('#oSeznam').hidden = r !== 'seznam'; $('#oNed').hidden = r !== 'nedodane'; $('#oEs').hidden = r !== 'eshop';
 }
 
 const nova = () => ({ status: 'nova', polozky: [], datum: dnes(), zdroj: 'telefon', doprava: 'osobni', zakaznik: {} });
@@ -132,9 +190,10 @@ async function cenaPro(uid, priceGroup, productId) {
 export function novaPro(uid) { otevritNovou({}); $('#eZak').value = uid; $('#eZak').dispatchEvent(new Event('change')); }
 export function otevritNovou(predvyplneni) { prepni('seznam'); editor({ ...nova(), ...predvyplneni }); }
 
-export async function zNabidky(offer) {
+export async function zNabidky(offer, extra = {}) {
   const z = zak.find(x => x.uid === offer.customerUid);
   otevritNovou({
+    ...extra,
     uid: offer.customerUid || null, zakaznik: zakaznikZ(z, offer.zakaznik), cisloOdberatele: karty[offer.customerUid]?.cisloOdberatele || '',
     objednal: offer.zakaznik?.jmeno || z?.jmeno || '', zdroj: 'nabidka', offerId: offer.id, offerCislo: offer.cislo,
     polozky: (offer.polozky || []).map(p => polozkaZ(produkty.find(x => x.id === p.productId), { ...p, cenaKatalog: p.cena, sleva: 0 }))
@@ -333,11 +392,14 @@ async function ulozit(btn) {
       if (!akt.id) { data.cislo = await dalsiCisloTx(tx, 'O' + new Date().getFullYear() + '-'); data.createdAt = serverTimestamp(); data.faktury = []; }
       tx.set(ref, data, { merge: true });
       tx.set(doc(db, 'orderNotes', ref.id), { text: akt.poznamkaInterni || '' });
+      if (!akt.id && akt.requestId) tx.set(doc(db, 'orderRequests', akt.requestId), { status: 'prevzata', orderId: ref.id, orderCislo: data.cislo, updatedAt: serverTimestamp() }, { merge: true });
       if (akt.uid && akt.cisloOdberatele && karty[akt.uid]?.cisloOdberatele !== akt.cisloOdberatele) tx.set(doc(db, 'customerAdmin', akt.uid), { cisloOdberatele: akt.cisloOdberatele }, { merge: true });
     });
     if (akt.uid && akt.cisloOdberatele) karty[akt.uid] = { ...karty[akt.uid], cisloOdberatele: akt.cisloOdberatele };
     const nov = { ...akt, ...data, id: ref.id, cislo: data.cislo || akt.cislo, faktury: akt.faktury || [], createdAt: akt.createdAt || { toDate: () => new Date(), toMillis: () => Date.now() } };
     const i = obj.findIndex(x => x.id === ref.id); if (i >= 0) obj[i] = nov; else obj.unshift(nov);
+    if (akt.requestId && !akt.id) { const r = pozadavky.find(x => x.id === akt.requestId); if (r) Object.assign(r, { status: 'prevzata', orderId: ref.id, orderCislo: nov.cislo }); eshop(); }
+    delete nov.requestId;
     nedodane(); editor(nov);
     zprava($('#eMsg'), 'Objednávka uložena.', 'ok');
   } catch (err) { zprava(m, chyba(err), 'err'); btn.disabled = false; }

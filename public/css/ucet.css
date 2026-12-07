@@ -82,3 +82,15 @@ footer{text-align:center;color:var(--soft);font-size:13px;padding:24px 16px 40px
 .favs{display:grid;gap:8px}.favs li{list-style:none;display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .favs ul{margin:0;padding:0;display:grid;gap:8px}.favs a{text-decoration:none;color:var(--ink);flex:1}.favs a:hover b{color:var(--or2)}
 .favs img{width:56px;height:44px;object-fit:contain;background:#fff;border-radius:8px;flex:none}
+/* 2026-12-07: upozornění na nové nabídky, nákupní seznamy podle strojů */
+.notif{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:var(--r);background:#2b2f35;color:#fff;border:1px solid rgba(236,122,28,.6);box-shadow:var(--sh)}
+.notif svg{flex:none;color:var(--or)}.notif span{flex:1}.notif b{font-family:Montserrat,sans-serif}
+.badge.new{color:#1d1a17;background:var(--or);border-color:var(--or)}
+.lists{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.lists a{display:flex;flex-direction:column;gap:2px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);text-decoration:none;color:var(--ink);transition:border-color .2s,background .2s}
+.lists a:hover{border-color:var(--or);background:var(--orsoft)}.lists small{font-size:13px}
+.sug{position:absolute;left:0;right:0;top:100%;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh);max-height:320px;overflow:auto;margin-top:4px}
+.sug button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;font:15px Inter,sans-serif;color:var(--ink);cursor:pointer;border-bottom:1px solid var(--line)}
+.sug button:hover,.sug button:focus-visible{background:var(--orsoft)}.sug small{display:block;color:var(--soft);font-size:13px}
+.sugl{list-style:none;margin:10px 0;padding:0}.sugl li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+@media(max-width:560px){.notif{flex-wrap:wrap}.notif span{flex:1 1 calc(100% - 40px)}}

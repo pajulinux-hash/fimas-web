@@ -61,6 +61,8 @@ nav a[aria-current]{background:rgba(236,122,28,.16);color:#ffc792}
 .favl svg{width:18px;height:18px}
 .favl b{background:var(--or);color:#1a1a1a;border-radius:10px;padding:0 7px;font-size:12px;line-height:18px}
 .favl b:empty{display:none}
+.cart .nb{background:var(--or);color:#1a1a1a;border-radius:10px;padding:0 7px;font-size:12px;line-height:18px;animation:nbPulse 2s ease-in-out 3}
+@keyframes nbPulse{50%{box-shadow:0 0 0 6px rgba(236,122,28,.25)}}@media(prefers-reduced-motion:reduce){.cart .nb{animation:none}}
 /* banner */
 .hero{position:relative;background:#0c0d0f}
 .hero video{display:block;width:100%;height:auto;aspect-ratio:1280/584;max-height:74svh;object-fit:cover;background:#0c0d0f url(video/hero.jpg) center/cover}
@@ -122,7 +124,8 @@ nav a[aria-current]{background:rgba(236,122,28,.16);color:#ffc792}
 .favbar[hidden]{display:none}
 .note{font-size:13px;color:var(--soft);margin-top:14px}
 /* jak nakupovat */
-.why{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.why .new{position:relative;border-color:var(--orline)}.why .new::after{content:"Novinka";position:absolute;top:14px;right:14px;font:700 11px Montserrat,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#1d1a17;background:var(--or);border-radius:999px;padding:2px 9px}
 .why div{background:var(--card);border-radius:var(--r);padding:20px;border:1px solid var(--line);box-shadow:var(--sh)}
 .why p{margin:8px 0 0;color:var(--soft);font-size:15px}
 .why h3{color:var(--sageink)}
@@ -271,6 +274,8 @@ footer{background:#2a2f2c;color:#c9cdc9;font-size:15px}
       <div><h3>Podle stroje</h3><p>Nevíte číslo? Vyberte značku a typ, zbytek dohledáme za vás.</p></div>
       <div><h3>Vyzvednete u nás</h3><p>Osobní odběr je zdarma a díl si rovnou prohlédnete. <a href="#odber">Proč se to vyplatí</a></p></div>
       <div><h3>Pro firmy i farmy</h3><p>Nákup na fakturu a individuální ceny pro stálé odběratele. <a href="ucet.html#registrace">Registrace zákazníka</a></p></div>
+      <div class="new"><h3>Nabídka přímo v účtu</h3><p>Cenovou nabídku od nás najdete po přihlášení ve svém účtu, e-shop vás na ni upozorní. Jedním kliknutím z ní uděláte objednávku.</p></div>
+      <div class="new"><h3>Nákupní seznamy pro stroje</h3><p>Uložte si díly pro každý svůj stroj i s počty kusů. Příště je nemusíte hledat, seznam jen objednáte. <a href="ucet.html">Můj účet</a></p></div>
     </div>
   </div>
 </section>

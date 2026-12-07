@@ -4,6 +4,8 @@ import {
   doc, getDoc, collection, getDocs, query, where
 } from './fb.js';
 import { oblibene, SRDCE } from './oblibene.js';
+import { nabidkyKVyrizeni, liskaUpozorneni, odznakAplikace } from './zakaznik.js';
+import { panelDoSeznamu, mojeSeznamy } from './seznamy.js';
 
 const $ = id => document.getElementById(id);
 let produkty = [], cenik = null, vlastni = {}, stav = 'host', jenOblibene = false;
@@ -43,6 +45,7 @@ async function start() {
   pripravDialog();
   show();
   onAuthStateChanged(auth, ceny);
+  onAuthStateChanged(auth, mojeStroje);
   const h = location.hash.match(/^#produkt=(.+)$/); if (h) detail(decodeURIComponent(h[1]));
   if (location.hash === '#oblibene') ukazOblibene();
 }
@@ -58,6 +61,31 @@ async function hlavicka(u) {
   c.title = `Přihlášen: ${u.email}${u.emailVerified ? '' : ' (e-mail zatím neověřen)'} · Můj účet`;
   c.setAttribute('aria-label', `Můj účet, přihlášen ${jmeno}`);
   if (m) m.textContent = `Můj účet (${kratke})`;
+  // upozornění na nové cenové nabídky: číslo u „Můj účet“, lišta dole a odznak na ikoně aplikace
+  const nab = await nabidkyKVyrizeni(u), nove = nab.filter(o => o.nova).length;
+  if (nove) {
+    c.insertAdjacentHTML('beforeend', `<b class="nb" title="Nové cenové nabídky">${nove}</b>`);
+    c.title += ` · ${nove === 1 ? 'nová cenová nabídka' : nove + ' nové cenové nabídky'}`;
+    if (m) m.textContent += ` · ${nove === 1 ? 'nová nabídka' : nove + ' nové nabídky'}`;
+  }
+  odznakAplikace(nove);
+  liskaUpozorneni(nab);
+}
+
+// Stroje z nákupních seznamů zákazníka jako rychlý filtr nad výsledky
+async function mojeStroje(u) {
+  document.getElementById('myMach')?.remove();
+  if (!u?.emailVerified) return;
+  const st = [...new Map((await mojeSeznamy(u.uid)).filter(s => s.znacka || s.typ).map(s => [s.znacka + '|' + s.typ, s])).values()];
+  if (!st.length) return;
+  $('res').insertAdjacentHTML('beforebegin', `<div class="favbar" id="myMach"><span>Vaše stroje:</span>${st.map((s, i) => `<button class="btn soft" type="button" data-m="${i}" style="min-height:38px">${esc([s.znacka, s.typ].filter(Boolean).join(' '))}</button>`).join('')}<a href="ucet.html#ucet" style="font-size:14px">Nákupní seznamy</a></div>`);
+  $('myMach').querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+    const s = st[b.dataset.m];
+    jenOblibene = false;
+    if ([...$('brand').options].some(o => o.value === s.znacka)) $('brand').value = s.znacka;
+    $('type').value = s.typ || (![...$('brand').options].some(o => o.value === s.znacka) ? s.znacka : '');
+    show();
+  });
 }
 
 // ---------- oblíbené ----------
@@ -202,6 +230,7 @@ async function detail(id) {
       <div class="ttl"><h2 id="pdT">${esc(p.nazev)}</h2>${srdce(p.id)}</div>
       ${cenaHtml(p, true)}
       <p style="margin:0">${sklad(p)}</p>
+      <div id="pdSez"></div>
       <p class="pick-up"><b>Osobní odběr zdarma</b> v Novém Veselí, Po–Pá 7–15 h. <a href="#odber" data-close>Proč se vyplatí</a></p>
       ${vylepseni(p) ? `<p class="upg"><b>Vylepšeno oproti originálu:</b> ${esc(vylepseni(p))}</p>` : ''}
       ${p.popis ? `<p>${esc(vylepseni(p) ? p.popis.replace(' Oproti originálu: ' + vylepseni(p) + '.', '') : p.popis).replace(/\n/g, '<br>')}</p>` : ''}
@@ -213,6 +242,7 @@ async function detail(id) {
       ${(p.alternativy || []).length ? `<h3>Alternativní díly</h3><div class="rel">${p.alternativy.map(odkaz).join('')}</div>` : ''}
       ${(p.souvisejici || []).length ? `<h3>Související zboží</h3><div class="rel">${p.souvisejici.map(odkaz).join('')}</div>` : ''}
     </div>`;
+  panelDoSeznamu($('pdSez'), auth.currentUser, p);
   if (!d.open) d.showModal(); d.scrollTop = 0;
   if (p.maFoto) {
     try {

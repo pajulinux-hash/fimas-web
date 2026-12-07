@@ -109,7 +109,7 @@ function tabulka() {
   const k = nabidky.filter(n => n.status === 'prijata' && !n.zafixovano && n.fixDo).length;
   zprava($('#nInfo'), k ? `${k} přijatých nabídek čeká na zafixování cen. Otevřete je a klikněte na „Zafixovat ceny“.` : '', k ? 'ok' : '');
   $('#nTab').innerHTML = rows.map(n => `<tr data-id="${esc(n.id)}" tabindex="0" aria-selected="${n.id === akt?.id}"><td><b>${esc(n.cislo)}</b></td><td>${esc(n.zakaznik?.firma || '')}</td>
-    <td>${esc(czDatum(n.datum))}</td><td>${esc(czDatum(n.platnostDo))}</td><td class="r" style="white-space:nowrap">${kc(soucet(n.polozky || []))}</td><td>${STAVY[n.status] || ''}${n.zafixovano ? ' <span class="badge ok">zafixováno</span>' : ''}</td></tr>`).join('');
+    <td>${esc(czDatum(n.datum))}</td><td>${esc(czDatum(n.platnostDo))}</td><td class="r" style="white-space:nowrap">${kc(soucet(n.polozky || []))}</td><td>${STAVY[n.status] || ''}${n.zafixovano ? ' <span class="badge ok">zafixováno</span>' : ''}${n.status === 'odeslana' ? (n.zobrazenoAt ? ` <small class="muted">zobrazil ${esc(n.zobrazenoAt.toDate?.().toLocaleDateString('cs-CZ') || '')}</small>` : ' <small class="muted">zatím neotevřel</small>') : ''}</td></tr>`).join('');
 }
 
 function dalsiCislo() {

@@ -114,7 +114,7 @@ const zprava = (el, text, typ = '') => { el.className = 'msg ' + typ; el.textCon
 const BONITA = { A: 'A – výborná', B: 'B – dobrá', C: 'C – průměrná', D: 'D – riziková' };
 const MORALKA = { vyborna: 'Platí včas', obcas: 'Občas se zpozdí', casto: 'Často se zpožďuje', problem: 'Problémová, jen předem' };
 
-let zak = [], obj = [], vybrany = null;
+let zak = [], obj = [], vybrany = null, noveEs = 0;
 
 function ukaz(v) { $('loading').hidden = true; $('v-login').hidden = v !== 'login'; $('v-admin').hidden = v !== 'admin'; }
 
@@ -179,6 +179,7 @@ async function nacti() {
     const ap = Object.fromEntries(a.docs.map(d => [d.id, d.data()]));
     const ca = Object.fromEntries(c.docs.map(d => [d.id, d.data()]));
     obj = o.docs.map(d => ({ id: d.id, ...d.data() }));
+    try { noveEs = (await getDocs(collection(db, 'orderRequests'))).docs.filter(d => d.data().status === 'nova').length; } catch { noveEs = 0; }
     zak = u.docs.map(d => ({ uid: d.id, ...d.data(), approval: ap[d.id] || null, karta: ca[d.id] || {} }))
       .sort((x, y) => casMs(y.createdAt) - casMs(x.createdAt));
   } catch (err) { $('t-prehled').insertAdjacentHTML('afterbegin', `<p class="msg err">${esc(chyba(err))}</p>`); return; }
@@ -199,7 +200,7 @@ function prehled() {
   $('cntWait').hidden = !ceka; $('cntWait').textContent = ceka;
   $('kObj').textContent = letos.length;
   const otev = obj.filter(o => ['nova', 'potvrzena', 'castecne'].includes(o.status)).length;
-  $('cntObj').hidden = !otev; $('cntObj').textContent = otev;
+  $('cntObj').hidden = !otev && !noveEs; $('cntObj').textContent = noveEs ? `${otev} · ${noveEs} nové z e-shopu` : otev;
   $('kObrat').textContent = kc(letos.reduce((s, o) => s + (Number(o.totalBezDph ?? o.total) || 0), 0));
   const mes = Array.from({ length: 12 }, (_, i) => {
     const suma = letos.filter(o => o.createdAt.toDate().getMonth() === i).reduce((s, o) => s + (Number(o.totalBezDph ?? o.total) || 0), 0);

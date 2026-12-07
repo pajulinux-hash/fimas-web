@@ -104,8 +104,51 @@ service cloud.firestore {
                     || (request.auth != null
                         && resource.data.customerUid == request.auth.uid
                         && resource.data.status == 'odeslana'
-                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'respondedAt'])
-                        && request.resource.data.status in ['prijata', 'odmitnuta']);
+                        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'respondedAt', 'zobrazenoAt'])
+                             && request.resource.data.status in ['prijata', 'odmitnuta'])
+                            // zákazník nabídku otevřel (pro upozornění „nová nabídka“ a pro admina „zobrazeno“)
+                            || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['zobrazenoAt'])
+                             && request.resource.data.status == 'odeslana')));
+    }
+
+    // Objednávky zákazníka z e-shopu (z nabídky nebo z nákupního seznamu). Zákazník je odešle, admin z nich založí
+    // skutečnou objednávku (orders, číslo O{rok}-0001). orderRequests/{id} = { uid, zdroj: 'nabidka'|'seznam',
+    // offerId?, offerCislo?, seznamId?, seznamNazev?, stroj?, polozky[{productId,kod,nazev,jednotka,mnozstvi,cena?}],
+    // doprava, termin?, cisloObjZakaznika?, poznamka, status: nova|prevzata|zamitnuta|zrusena, orderId?, orderCislo?, duvod?, createdAt }
+    // Z nabídky má dokument ID 'N-' + ID nabídky (z jedné nabídky jen jedna objednávka) a položky musí být přesně z nabídky.
+    function offerOf(offerId) {
+      return get(/databases/$(database)/documents/offers/$(offerId)).data;
+    }
+    match /orderRequests/{id} {
+      allow read: if isAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow create: if request.auth != null && request.auth.token.email_verified == true
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.status == 'nova'
+                    && request.resource.data.keys().hasOnly(['uid', 'zdroj', 'offerId', 'offerCislo', 'seznamId', 'seznamNazev', 'stroj', 'polozky',
+                                                             'doprava', 'termin', 'cisloObjZakaznika', 'poznamka', 'zakaznik', 'status', 'createdAt'])
+                    && request.resource.data.polozky is list && request.resource.data.polozky.size() > 0 && request.resource.data.polozky.size() <= 200
+                    && ((request.resource.data.zdroj == 'seznam' && isApproved())
+                        || (request.resource.data.zdroj == 'nabidka'
+                            && id == 'N-' + request.resource.data.offerId
+                            && offerOf(request.resource.data.offerId).customerUid == request.auth.uid
+                            && offerOf(request.resource.data.offerId).status in ['odeslana', 'prijata']
+                            && request.resource.data.polozky == offerOf(request.resource.data.offerId).polozky));
+      // zákazník může jen zrušit svou dosud nepřevzatou objednávku
+      allow update: if isAdmin()
+                    || (request.auth != null && resource.data.uid == request.auth.uid && resource.data.status == 'nova'
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+                        && request.resource.data.status == 'zrusena');
+      allow delete: if isAdmin();
+    }
+
+    // Nákupní seznamy zákazníka podle strojů: shoppingLists/{uid}/seznamy/{id} =
+    // { nazev, znacka, typ, poznamka, polozky[{productId, mnozstvi}], createdAt, updatedAt }
+    match /shoppingLists/{uid}/seznamy/{id} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if isOwner(uid) && request.auth.token.email_verified == true
+                            && request.resource.data.polozky is list && request.resource.data.polozky.size() <= 300
+                            && request.resource.data.size() <= 12;
+      allow delete: if isOwner(uid);
     }
 
     // Objednávky zákazníků: zakládá a upravuje admin (telefon, e-mail, z nabídky); zákazník čte své (pole uid)
