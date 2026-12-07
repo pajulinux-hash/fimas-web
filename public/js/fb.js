@@ -43,6 +43,9 @@ export const idZKodu = kod => String(kod).trim().replace(/[\/\s#?]+/g, '-').slic
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const datum = t => { const d = t?.toDate ? t.toDate() : (t ? new Date(t) : null); return d ? d.toLocaleDateString('cs-CZ') : ''; };
+// Den v Praze ve tvaru RRRR-MM-DD (počítadlo návštěv) a značka prohlížeče, který se nemá počítat
+export const pragueDay = d => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague' }).format(d || new Date());
+export const NOSTATS = 'agri_nostats';
 export const kc = n => (Number(n) || 0).toLocaleString('cs-CZ', { maximumFractionDigits: 2 }) + ' Kč';
 
 export const chyba = e => ({

@@ -48,6 +48,7 @@
       <button role="tab" aria-selected="false" data-t="produkty" type="button">Produkty a ceníky</button>
       <button role="tab" aria-selected="false" data-t="nabidky" type="button">Nabídky</button>
       <button role="tab" aria-selected="false" data-t="dodavatele" type="button">Objednávky dodavatelům</button>
+      <button role="tab" aria-selected="false" data-t="statistiky" type="button">Návštěvnost</button>
     </div>
 
     <!-- Přehled -->
@@ -73,6 +74,9 @@
 
     <!-- Objednávky dodavatelům -->
     <div id="t-dodavatele" hidden></div>
+
+    <!-- Návštěvnost -->
+    <div id="t-statistiky" hidden></div>
 
     <!-- Nabídky -->
     <div id="t-nabidky" hidden></div>
@@ -106,7 +110,7 @@
 import {
   auth, db, isAdminUser, TYPY, KATEGORIE, nazevKat, esc, datum, kc, chyba,
   onAuthStateChanged, signInWithEmailAndPassword, signOut, GoogleAuthProvider, signInWithPopup,
-  doc, getDoc, setDoc, collection, getDocs, serverTimestamp
+  doc, getDoc, setDoc, collection, getDocs, serverTimestamp, NOSTATS
 } from './js/fb.js';
 
 const $ = id => document.getElementById(id);
@@ -123,6 +127,7 @@ onAuthStateChanged(auth, async u => {
   if (!u) return ukaz('login');
   if (!isAdminUser(u)) { ukaz('login'); return zprava($('lMsg'), `Účet ${u.email} nemá přístup do administrace.`, 'err'); }
   await u.getIdToken(true);
+  try { localStorage.setItem(NOSTATS, '1'); } catch (e) {} // prohlížeč admina se do návštěvnosti nepočítá
   $('kdo').textContent = u.email;
   ukaz('admin');
   nacti();
@@ -139,7 +144,7 @@ $('fLogin').addEventListener('submit', async e => {
 });
 
 // Záložky se načítají až při prvním otevření
-const ZALOZKY = ['prehled', 'zakaznici', 'objednavky', 'faktury', 'sklad', 'produkty', 'nabidky', 'dodavatele'];
+const ZALOZKY = ['prehled', 'zakaznici', 'objednavky', 'faktury', 'sklad', 'produkty', 'nabidky', 'dodavatele', 'statistiky'];
 const moduly = {};
 const INIT = {
   objednavky: el => import('./js/objednavky.js').then(async m => { await m.initObjednavky(el, zak); return m; }),
@@ -147,7 +152,8 @@ const INIT = {
   sklad: el => import('./js/sklad.js').then(async m => { await m.initSklad(el); return m; }),
   produkty: el => import('./js/produkty-admin.js').then(async m => { await m.initProdukty(el); return m; }),
   nabidky: el => import('./js/nabidky.js').then(async m => { await m.initNabidky(el, zak); return m; }),
-  dodavatele: el => import('./js/dodavatele.js').then(async m => { await m.initDodavatele(el); return m; })
+  dodavatele: el => import('./js/dodavatele.js').then(async m => { await m.initDodavatele(el); return m; }),
+  statistiky: el => import('./js/statistiky.js').then(async m => { await m.initStatistiky(el); return m; })
 };
 function modul(t) {
   if (!INIT[t]) return Promise.resolve(null);

@@ -208,6 +208,24 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Počítadlo návštěv (jako adrparts.cz): visits/{RRRR-MM-DD} = { visits, visitors, views }
+    // každý smí jen přičíst +1, číst a mazat jen admin
+    match /visits/{day} {
+      allow read, delete: if isAdmin();
+      allow create: if day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+                    && request.resource.data.keys().hasOnly(['visits', 'visitors', 'views'])
+                    && request.resource.data.get('views', 0) <= 1
+                    && request.resource.data.get('visits', 0) <= 1
+                    && request.resource.data.get('visitors', 0) <= 1;
+      allow update: if request.resource.data.keys().hasOnly(['visits', 'visitors', 'views'])
+                    && request.resource.data.get('views', 0) >= resource.data.get('views', 0)
+                    && request.resource.data.get('views', 0) <= resource.data.get('views', 0) + 1
+                    && request.resource.data.get('visits', 0) >= resource.data.get('visits', 0)
+                    && request.resource.data.get('visits', 0) <= resource.data.get('visits', 0) + 1
+                    && request.resource.data.get('visitors', 0) >= resource.data.get('visitors', 0)
+                    && request.resource.data.get('visitors', 0) <= resource.data.get('visitors', 0) + 1;
+    }
+
     // Vše ostatní zakázáno
     match /{document=**} {
       allow read, write: if false;

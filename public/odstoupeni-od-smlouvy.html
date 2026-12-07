@@ -60,5 +60,6 @@ document.getElementById('oMail').onclick=()=>{const v=id=>document.getElementByI
 const t=`Dobrý den,\n\noznamuji, že tímto odstupuji od smlouvy o nákupu tohoto zboží:\n${v('oZbozi')}\n\nČíslo objednávky / faktury: ${v('oCislo')}\nDatum převzetí: ${v('oDatum')}\nJméno a příjmení: ${v('oJmeno')}\nAdresa: ${v('oAdresa')}\nE-mail: ${v('oEmail')}${v('oUcet')?'\nČíslo účtu pro vrácení peněz: '+v('oUcet'):''}\n\nS pozdravem`;
 location.href='mailto:agrifim@fimas.cz?subject='+encodeURIComponent('Odstoupení od smlouvy'+(v('oCislo')?' – '+v('oCislo'):''))+'&body='+encodeURIComponent(t);};
 </script>
+<script type="module" src="js/pocitadlo.js"></script>
 </body>
 </html>
