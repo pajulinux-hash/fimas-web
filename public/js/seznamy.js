@@ -107,7 +107,7 @@ export async function initSeznamy(box, user) {
     const celkem = sCenou.reduce((t, x) => t + (x.c ? x.c.c * x.mnozstvi : 0), 0), bezCeny = sCenou.filter(x => x.p && !x.c).length;
     const navrhy = produkty.filter(p => pasujeNaStroj(p, s.znacka, s.typ) && !polozky.some(x => x.productId === p.id));
     box.innerHTML = `<div class="row" style="justify-content:space-between"><h2>${esc(s.nazev)}</h2><a href="#" data-a="zpet">← Všechny seznamy</a></div>
-      <p class="muted" style="margin:0">${s.znacka || s.typ ? 'Stroj: <b>' + esc(nazevStroje(s)) + '</b> · ' : ''}${polozky.length} položek${ceny.stav === 'schvalen' ? '' : ' · ceny uvidíte po schválení účtu'}</p>
+      <p class="muted" style="margin:0">${s.znacka || s.typ ? 'Stroj: <b>' + esc(nazevStroje(s)) + '</b> · ' : ''}${polozky.length} ${polozky.length === 1 ? 'položka' : polozky.length < 5 ? 'položky' : 'položek'}${ceny.stav === 'schvalen' ? '' : ' · ceny uvidíte po schválení účtu'}</p>
       <div class="msg" role="status" data-m></div>
       ${polozky.length ? `<div class="scroll"><table><thead><tr><th>Díl</th><th class="r" style="width:120px">Množství</th>${ceny.stav === 'schvalen' ? '<th class="r">Cena/j.</th><th class="r">Celkem</th>' : ''}<th></th></tr></thead><tbody>
         ${sCenou.map((x, i) => `<tr style="cursor:default"><td>${x.p ? `<a href="/#produkt=${encodeURIComponent(x.p.id)}"><b>${esc(x.p.kod)}</b> ${esc(x.p.nazev)}</a>${x.p.naSklade ?? (x.p.skladem > 0) ? ' <small style="color:var(--ok)">skladem</small>' : ''}` : '<span class="muted">Díl už v nabídce není</span>'}</td>
@@ -142,7 +142,7 @@ export async function initSeznamy(box, user) {
     });
     box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const pol = (s.polozky || []).filter((_, i) => i !== Number(b.dataset.del)); uloz({ polozky: pol }); });
     box.querySelectorAll('[data-add]').forEach(b => b.onclick = () => pridat([b.dataset.add], `${P(b.dataset.add)?.nazev || 'Díl'} přidán do seznamu.`));
-    q('[data-a=pridatVse]')?.addEventListener('click', () => pridat(navrhy.map(p => p.id), `Přidáno ${navrhy.length} dílů.`));
+    q('[data-a=pridatVse]')?.addEventListener('click', () => pridat(navrhy.map(p => p.id), `Přidáno ${navrhy.length} ${navrhy.length < 5 ? 'díly' : 'dílů'}.`));
     // hledání dílu
     const inp = q('#sqAdd'), sug = q('[data-sug]');
     inp.oninput = () => {
@@ -169,7 +169,7 @@ export async function initSeznamy(box, user) {
     q('[data-a=tisk]')?.addEventListener('click', () => tiskSeznamu(s, sCenou, ceny.stav === 'schvalen'));
     q('[data-a=objednat]')?.addEventListener('click', async () => {
       const pol = sCenou.filter(x => x.p);
-      const udaje = await formularObjednavky(q('[data-obj]'), { titulek: 'Objednat seznam „' + s.nazev + '“', souhrn: `${pol.length} položek${celkem ? ', orientačně ' + kcZ(celkem) + ' bez DPH' : ''}.` });
+      const udaje = await formularObjednavky(q('[data-obj]'), { titulek: 'Objednat seznam „' + s.nazev + '“', souhrn: `${pol.length} ${pol.length === 1 ? 'položka' : pol.length < 5 ? 'položky' : 'položek'}${celkem ? ', orientačně ' + kcZ(celkem) + ' bez DPH' : ''}.` });
       if (!udaje) return;
       try {
         await objednatSeznam(user, s, pol.map(x => ({ productId: x.p.id, kod: x.p.kod || '', nazev: x.p.nazev || '', jednotka: jednotka(x.p), mnozstvi: Number(x.mnozstvi), cena: x.c ? x.c.c : null })), udaje);

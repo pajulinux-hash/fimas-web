@@ -239,6 +239,7 @@ async function ucet() {
 
 // Objednávky odeslané z e-shopu (z nabídky nebo nákupního seznamu), dokud je AGRIFIM nepřevezme
 let pozadavky = [];
+const pocet = l => { const n = (l || []).length; return `${n} ${n === 1 ? 'položka' : n < 5 ? 'položky' : 'položek'}`; };
 async function nactiPozadavky() {
   try {
     const s = await getDocs(query(collection(db, 'orderRequests'), where('uid', '==', user.uid)));
@@ -262,6 +263,7 @@ async function mojeDoklady() {
   const ST = { nova: 'přijatá', potvrzena: 'potvrzená', castecne: 'částečně dodaná', vyrizena: 'vyřízená' };
   const kc2 = n => (Number(n) || 0).toLocaleString('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Kč';
   const pocetKs = r => (r.polozky || []).length;
+
   box.innerHTML = `<h2>Moje objednávky a faktury</h2>
     ${ceka.length ? `<div class="scroll"><table><thead><tr><th>Odesláno z e-shopu</th><th>Kdy</th><th>Stav</th><th></th></tr></thead><tbody>
       ${ceka.map(r => `<tr style="cursor:default"><td><b>${r.zdroj === 'nabidka' ? 'Z nabídky ' + esc(r.offerCislo) : 'Ze seznamu „' + esc(r.seznamNazev) + '“'}</b><br><small class="muted">${pocetKs(r)} ${pocetKs(r) === 1 ? 'položka' : pocetKs(r) < 5 ? 'položky' : 'položek'}${r.doprava === 'prepravce' ? ' · přepravcem' : ' · osobní odběr'}${r.termin ? ' · termín ' + esc(czDatum(r.termin)) : ''}</small></td>
@@ -329,7 +331,7 @@ async function mojeNabidky() {
   box.querySelectorAll('[data-obj]').forEach(b => b.onclick = async () => {
     const o = list.find(x => x.id === b.dataset.obj), el = box.querySelector(`[data-objf="${o.id}"]`);
     b.disabled = true;
-    const udaje = await formularObjednavky(el, { titulek: 'Objednávka z nabídky ' + o.cislo, souhrn: `${(o.polozky || []).length} položek za ${kc(soucet(o.polozky || []))} bez DPH, ceny podle nabídky.` });
+    const udaje = await formularObjednavky(el, { titulek: 'Objednávka z nabídky ' + o.cislo, souhrn: `${pocet(o.polozky)} za ${kc(soucet(o.polozky || []))} bez DPH, ceny podle nabídky.` });
     if (!udaje) { b.disabled = false; return; }
     try { await objednatNabidku(user, o, udaje); el.innerHTML = ''; await nactiPozadavky(); mojeNabidky(); mojeDoklady(); }
     catch (err) { el.innerHTML = ''; zprava(box.querySelector(`[data-m="${o.id}"]`), chyba(err), 'err'); b.disabled = false; }

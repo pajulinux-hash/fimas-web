@@ -200,7 +200,7 @@ function prehled() {
   $('cntWait').hidden = !ceka; $('cntWait').textContent = ceka;
   $('kObj').textContent = letos.length;
   const otev = obj.filter(o => ['nova', 'potvrzena', 'castecne'].includes(o.status)).length;
-  $('cntObj').hidden = !otev && !noveEs; $('cntObj').textContent = noveEs ? `${otev} · ${noveEs} nové z e-shopu` : otev;
+  $('cntObj').hidden = !otev && !noveEs; $('cntObj').textContent = noveEs ? `${otev ? otev + ' · ' : ''}${noveEs} nové z e-shopu` : otev;
   $('kObrat').textContent = kc(letos.reduce((s, o) => s + (Number(o.totalBezDph ?? o.total) || 0), 0));
   const mes = Array.from({ length: 12 }, (_, i) => {
     const suma = letos.filter(o => o.createdAt.toDate().getMonth() === i).reduce((s, o) => s + (Number(o.totalBezDph ?? o.total) || 0), 0);
