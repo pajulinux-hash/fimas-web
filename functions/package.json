@@ -1,0 +1,13 @@
+{
+  "name": "agrifim-functions",
+  "private": true,
+  "description": "AGRIFIM – e-mailová oznámení na agrifim@fimas.cz (nová registrace, objednávka z e-shopu, reakce na nabídku)",
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "scripts": { "test": "node test.js" },
+  "dependencies": {
+    "firebase-admin": "^13.4.0",
+    "firebase-functions": "^7.0.0",
+    "nodemailer": "^7.0.0"
+  }
+}

@@ -1,2 +1,6 @@
 backup/
 __pycache__/
+functions/node_modules/
+functions/.env.local
+functions/.secret.local
+*-debug.log

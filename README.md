@@ -53,3 +53,24 @@ Po nasazení, když se změna neukáže: Cloudflare → Caching → Purge Everyt
 
 - Hesla a klíče nikdy do repozitáře ani do chatu, jen do Secret Manageru.
 - Zákaznické ceny jen v kolekcích, kam zapisuje admin; cenu objednávky počítá server, ne prohlížeč.
+
+## E-mailová oznámení (Cloud Function, 2026-12-07)
+
+`functions/` posílá na **agrifim@fimas.cz** oznámení, když se zaregistruje zákazník, přijde objednávka z e-shopu
+(z nabídky i z nákupního seznamu), zákazník objednávku zruší nebo přijme či odmítne nabídku. Spouští je zápisy
+ve Firestore, web nic posílat nemusí. Odpověď na oznámení jde přímo zákazníkovi (Reply-To).
+
+Předpoklad: projekt agrifim-8743f na tarifu **Blaze** (Cloud Functions na Sparku nejdou). Při tomto provozu
+se vejde do bezplatných limitů.
+
+Jednorázově v Cloud Shellu (heslo zadává jen Pavel, do skrytého pole):
+```
+cd ~/agri*/ && git pull
+cd functions && npm ci && cd ..
+firebase functions:secrets:set AGRIFIM_SMTP_PASS --project agrifim-8743f   # heslo odesílací schránky (u Gmailu heslo aplikace)
+firebase deploy --only functions --project agrifim-8743f
+```
+Při prvním nasazení se Firebase zeptá na `SMTP_USER` (odesílací schránka), `SMTP_HOST` (výchozí smtp.gmail.com),
+`SMTP_PORT` (587) a `NOTIFY_EMAIL` (agrifim@fimas.cz) a uloží je do `functions/.env.agrifim-8743f`.
+Region funkcí je europe-west1 (jako Firestore); jiný region: proměnná `FUNCTION_REGION`.
+Test šablon: `cd functions && node test.js`. Log: Firebase Console → Functions → Logs.
