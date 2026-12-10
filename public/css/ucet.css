@@ -8,9 +8,9 @@ h2{font-size:21px;font-weight:700}
 h3{font-size:17px;font-weight:600}
 a{color:var(--or2)}
 header{background:var(--gf);color:#fff;box-shadow:0 1px 0 rgba(236,122,28,.55),0 6px 18px rgba(0,0,0,.12)}
-.bar{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);max-width:1340px;margin:0 auto}
+.bar{display:flex;align-items:center;gap:20px;padding:10px max(5vw,16px);max-width:1600px;margin:0 auto}
 .bar img{height:40px;width:auto;display:block}
-.bar nav{flex:1;display:flex;gap:4px;justify-content:flex-end;font:500 14px Montserrat,sans-serif;flex-wrap:wrap}
+.bar nav{flex:1;display:flex;gap:clamp(4px,.9vw,16px);justify-content:flex-end;font:500 14px Montserrat,sans-serif;flex-wrap:wrap}
 .bar nav a{color:#e8e6e2;text-decoration:none;padding:8px 12px;border-radius:999px;transition:background .2s}
 .bar nav a:hover{background:rgba(255,255,255,.08);color:#fff}
 main{max-width:1240px;margin:0 auto;padding:clamp(24px,4vw,48px) max(5vw,16px) 64px}
