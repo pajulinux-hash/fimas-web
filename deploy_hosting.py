@@ -18,6 +18,12 @@ API = 'https://firebasehosting.googleapis.com/v1beta1'
 DRY = '--dry-run' in sys.argv
 HERE = os.path.dirname(os.path.abspath(__file__))
 NO_CACHE = ['/', '/index.html', '/sw.js', '/manifest.json']
+# dlouhá mezipaměť pro statické soubory (app.<hash>.js má otisk v názvu → rok, neměnné)
+LONG_CACHE = {'/app.*.js': 'public, max-age=31536000, immutable',
+              '/typy/**': 'public, max-age=604800',
+              '/video/**': 'public, max-age=604800',
+              '/*.png': 'public, max-age=604800'}
+import re
 
 
 def token():
@@ -54,6 +60,9 @@ def main():
         page = r.get('nextPageToken')
         if not page:
             break
+    # staré sestavení aplikace (app.<hash>.js), které už v public/ není, do nové verze nepřenášet
+    pub_now = set(os.listdir(os.path.join(HERE, 'public')))
+    files = [f for f in files if not (re.match(r'^/app\.[0-9a-f]{10}\.js$', f) and f.lstrip('/') not in pub_now)]
     print('Souborů v aktuální verzi:', len(files), files)
 
     # záloha + základ nové verze
@@ -75,9 +84,11 @@ def main():
             content[p] = open(full, 'rb').read()
             print('NOVÝ / NAHRAZENÝ:', p, len(content[p]), 'B')
 
-    headers = [h for h in config.get('headers', []) if h.get('glob') not in NO_CACHE]
+    headers = [h for h in config.get('headers', []) if h.get('glob') not in NO_CACHE and h.get('glob') not in LONG_CACHE]
     for g in NO_CACHE:
         headers.append({'glob': g, 'headers': {'Cache-Control': 'no-cache'}})
+    for g, v in LONG_CACHE.items():
+        headers.append({'glob': g, 'headers': {'Cache-Control': v}})
     config['headers'] = headers
 
     if DRY:
