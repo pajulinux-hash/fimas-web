@@ -65,7 +65,7 @@ nav a[aria-current]{background:rgba(236,122,28,.16);color:#ffc792}
 @keyframes nbPulse{50%{box-shadow:0 0 0 6px rgba(236,122,28,.25)}}@media(prefers-reduced-motion:reduce){.cart .nb{animation:none}}
 /* banner */
 .hero{position:relative;background:#0c0d0f}
-.hero video{display:block;width:100%;height:auto;aspect-ratio:1280/584;max-height:74svh;object-fit:cover;background:#0c0d0f url(video/hero.jpg) center/cover}
+.hero video{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:80svh;object-fit:cover;object-position:50% 58%;background:#0c0d0f url(video/agrifim-intro.jpg) center/cover}
 .findband{padding:0 max(5vw,16px);position:relative;z-index:2;margin-top:-34px}
 .find{margin:0 auto;max-width:880px;display:flex;align-items:center;gap:10px;background:var(--card);border-radius:18px;padding:10px 10px 10px 22px;box-shadow:var(--sh2);border:1px solid var(--line)}
 .find strong{font:600 15px Montserrat,sans-serif;white-space:nowrap;margin-right:4px;color:var(--ink)}
@@ -161,7 +161,7 @@ footer{background:#2a2f2c;color:#c9cdc9;font-size:15px}
 .burger[aria-expanded=true] span[aria-hidden]{background:transparent}.burger[aria-expanded=true] span[aria-hidden]::before{transform:translateY(7px) rotate(45deg)}.burger[aria-expanded=true] span[aria-hidden]::after{transform:translateY(-7px) rotate(-45deg)}
 .m-only{display:none}
 @media(max-width:1180px){.bar{flex-wrap:wrap;justify-content:space-between;position:relative}.burger{display:block;order:4}.favl{order:2;margin-left:auto}.cart{order:3}nav{display:none;order:5;flex:1 1 100%;flex-direction:column;gap:2px;padding:6px 0 10px;border-top:1px solid rgba(255,255,255,.1)}nav.open{display:flex}nav a{padding:12px 12px;font-size:16px;border-radius:10px}.m-only{display:block;color:#ffc792}.cats{grid-template-columns:repeat(2,minmax(0,1fr))}.why{grid-template-columns:repeat(2,minmax(0,1fr))}.res{grid-template-columns:repeat(2,minmax(0,1fr))}.pick{grid-template-columns:repeat(3,minmax(0,1fr))}.pick .btn{grid-column:1/-1}.foot{grid-template-columns:repeat(2,minmax(0,1fr))}.pu{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.cart{display:none}.favl span{display:none}.bar>a:first-child img{height:34px}.findband{margin-top:-18px}.find{flex-wrap:wrap;padding:14px}.find strong{width:100%}.find input{flex:1 1 100%}.find .btn{flex:1}.cats,.why,.fim,.pick,.foot,.pu ul,.pu .place{grid-template-columns:minmax(0,1fr)}.cat{grid-template-columns:68px minmax(0,1fr)}.cat svg{width:68px;height:68px}.fimlogo{max-width:280px}.replay{bottom:26px}}
+@media(max-width:600px){.cart{display:none}.favl span{display:none}.bar>a:first-child img{height:34px}.findband{margin-top:-18px}.find{flex-wrap:wrap;padding:14px}.find strong{width:100%}.find input{flex:1 1 100%}.find .btn{flex:1}.cats,.why,.fim,.pick,.foot,.pu ul,.pu .place{grid-template-columns:minmax(0,1fr)}.cat{grid-template-columns:68px minmax(0,1fr)}.cat svg{width:68px;height:68px}.fimlogo{max-width:280px}.replay{bottom:auto;top:10px;right:10px;padding:6px 12px;min-height:32px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.cat,.part,.btn{transition:none}.cat:hover,.part:hover{transform:none}}
 .muted{color:var(--soft)}
 </style>
@@ -182,7 +182,7 @@ footer{background:#2a2f2c;color:#c9cdc9;font-size:15px}
 <main id="top">
 <section class="hero" aria-label="Úvodní banner">
   <h1 class="sr">AGRIFIM – díly na zpracování půdy. Nejen pro váš pluh.</h1>
-  <video id="hv" src="video/hero.mp4" poster="video/hero.jpg" autoplay muted loop playsinline aria-hidden="true"></video>
+  <video id="hv" src="video/agrifim-intro.mp4" poster="video/agrifim-intro.jpg" autoplay muted playsinline preload="auto" aria-hidden="true"></video>
   <button class="replay" id="replay" type="button">Pozastavit</button>
 </section>
 <div class="findband">
@@ -369,7 +369,9 @@ footer{background:#2a2f2c;color:#c9cdc9;font-size:15px}
 
   const hv = document.getElementById('hv'), rb = document.getElementById('replay');
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { hv.removeAttribute('autoplay'); hv.pause(); rb.textContent = 'Přehrát'; }
-  rb.addEventListener('click', () => { if (hv.paused) { hv.play().catch(() => {}); rb.textContent = 'Pozastavit'; } else { hv.pause(); rb.textContent = 'Přehrát'; } });
+  // úvodní video se přehraje jednou a zůstane na logu; tlačítkem jde pustit znovu
+  hv.addEventListener('ended', () => { rb.textContent = 'Přehrát znovu'; });
+  rb.addEventListener('click', () => { if (hv.paused) { if (hv.ended) hv.currentTime = 0; hv.play().catch(() => {}); rb.textContent = 'Pozastavit'; } else { hv.pause(); rb.textContent = 'Přehrát'; } });
 }
 </script>
 <script>
