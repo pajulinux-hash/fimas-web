@@ -65,7 +65,10 @@ nav a[aria-current]{background:rgba(236,122,28,.16);color:#ffc792}
 @keyframes nbPulse{50%{box-shadow:0 0 0 6px rgba(236,122,28,.25)}}@media(prefers-reduced-motion:reduce){.cart .nb{animation:none}}
 /* banner */
 .hero{position:relative;background:#0c0d0f}
-.hero video{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:80svh;object-fit:cover;object-position:50% 58%;background:#0c0d0f url(video/agrifim-intro.jpg) center/cover}
+.hero video{display:block;width:100%;height:auto;aspect-ratio:1280/584;max-height:80svh;object-fit:cover;background:#0c0d0f url(video/hero.jpg) center/cover}
+.hero video.intro{position:absolute;inset:0;height:100%;max-height:none;object-position:50% 58%;background:#0c0d0f url(video/agrifim-intro.jpg) 50% 58%/cover;transition:opacity .9s ease;z-index:1}
+.hero video.intro.done{opacity:0;pointer-events:none}
+.hero .replay{z-index:2}
 .findband{padding:0 max(5vw,16px);position:relative;z-index:2;margin-top:-34px}
 .find{margin:0 auto;max-width:880px;display:flex;align-items:center;gap:10px;background:var(--card);border-radius:18px;padding:10px 10px 10px 22px;box-shadow:var(--sh2);border:1px solid var(--line)}
 .find strong{font:600 15px Montserrat,sans-serif;white-space:nowrap;margin-right:4px;color:var(--ink)}
@@ -182,7 +185,8 @@ footer{background:#2a2f2c;color:#c9cdc9;font-size:15px}
 <main id="top">
 <section class="hero" aria-label="Úvodní banner">
   <h1 class="sr">AGRIFIM – díly na zpracování půdy. Nejen pro váš pluh.</h1>
-  <video id="hv" src="video/agrifim-intro.mp4" poster="video/agrifim-intro.jpg" autoplay muted playsinline preload="auto" aria-hidden="true"></video>
+  <video id="hl" src="video/hero.mp4" poster="video/hero.jpg" muted loop playsinline preload="none" aria-hidden="true"></video>
+  <video id="hv" class="intro" src="video/agrifim-intro.mp4" poster="video/agrifim-intro.jpg" autoplay muted playsinline preload="auto" aria-hidden="true"></video>
   <button class="replay" id="replay" type="button">Pozastavit</button>
 </section>
 <div class="findband">
@@ -367,11 +371,13 @@ footer{background:#2a2f2c;color:#c9cdc9;font-size:15px}
   show();
   document.getElementById('find').addEventListener('submit', e => { e.preventDefault(); show(); document.getElementById('stroj').scrollIntoView({ behavior: 'smooth' }); });
 
-  const hv = document.getElementById('hv'), rb = document.getElementById('replay');
+  // úvodní video s logem (hv) se přehraje jednou, pak se prolne do původní smyčky banneru (hl)
+  const hv = document.getElementById('hv'), hl = document.getElementById('hl'), rb = document.getElementById('replay');
+  const aktivni = () => hv.classList.contains('done') ? hl : hv;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { hv.removeAttribute('autoplay'); hv.pause(); rb.textContent = 'Přehrát'; }
-  // úvodní video se přehraje jednou a zůstane na logu; tlačítkem jde pustit znovu
-  hv.addEventListener('ended', () => { rb.textContent = 'Přehrát znovu'; });
-  rb.addEventListener('click', () => { if (hv.paused) { if (hv.ended) hv.currentTime = 0; hv.play().catch(() => {}); rb.textContent = 'Pozastavit'; } else { hv.pause(); rb.textContent = 'Přehrát'; } });
+  hv.addEventListener('timeupdate', () => { if (hv.currentTime > 5 && hl.preload !== 'auto') { hl.preload = 'auto'; hl.load(); } });
+  hv.addEventListener('ended', () => { hl.play().then(() => hv.classList.add('done')).catch(() => { rb.textContent = 'Přehrát'; }); });
+  rb.addEventListener('click', () => { const v = aktivni(); if (v.paused) { v.play().catch(() => {}); rb.textContent = 'Pozastavit'; } else { v.pause(); rb.textContent = 'Přehrát'; } });
 }
 </script>
 <script>
