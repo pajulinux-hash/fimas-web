@@ -13,15 +13,19 @@ SEARCH_URL = BASE + '?ID_COUNT=ce_5_matricola' + Q
 user, pwd = os.environ.get('ADR_LOGIN', ''), os.environ.get('ADR_PASSWORD', '')
 print('údaje načteny:', bool(user), bool(pwd), '| login obsahuje mezeru/nový řádek:', user != user.strip(), '| heslo:', pwd != pwd.strip())
 user, pwd = user.strip(), pwd.strip()
+print('login: znaků', len(user), '| obsahuje @:', '@' in user, '| ne-ASCII znaky v loginu/hesle:', any(ord(c) > 127 for c in user), any(ord(c) > 127 for c in pwd))
 s = requests.Session()
 s.headers.update({'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36'})
 r0 = s.get(LOGIN_URL, timeout=20)
-print('GET login', r0.status_code, 'formulář:', 'CE_5_LOGIN_CATALOGUE' in r0.text, 'cookies:', sorted(s.cookies.keys()))
+print('GET login', r0.status_code, 'formulář:', 'CE_5_LOGIN_CATALOGUE' in r0.text, 'charset:', r0.encoding,
+      (re.search(r'(?i)charset=([\w-]+)', r0.text) or [None, '?'])[1])
+print('cookies před:', {k: (v[:3] + '…' if v else '(prázdné)') for k, v in s.cookies.items() if 'USER' in k})
 for k, v in (('_ADR001_screen_width', '1280'), ('_ADR001_screen_height', '900'), ('_cc_visited', '1')):
     s.cookies.set(k, v, domain='adrspares.ricambio.net', path='/')
 r = s.post(LOGIN_URL, data={'CE_5_LOGIN_CATALOGUE': user, 'CE_5_PASSWORD_CATALOGUE': pwd, 'CE_5_SUBMIT_CATALOGUE': 'Login'},
            headers={'Referer': LOGIN_URL, 'Origin': 'https://adrspares.ricambio.net'}, timeout=20)
-print('POST login', r.status_code, 'url', r.url[-70:], 'formulář stále:', 'CE_5_LOGIN_CATALOGUE' in r.text, 'cookies:', sorted(s.cookies.keys()))
+print('POST login', r.status_code, 'formulář stále:', 'CE_5_LOGIN_CATALOGUE' in r.text, 'historie:', [h.status_code for h in r.history])
+print('cookies po:', {k: (v[:3] + '…' if v else '(prázdné)') for k, v in s.cookies.items() if 'USER' in k})
 txt = re.sub(r'\s+', ' ', re.sub(r'<[^>]+>', ' ', re.sub(r'(?s)<(script|style)[^>]*>.*?</\1>', ' ', r.text)))
 for m in re.finditer(r'(?i)(error|errat|wrong|invalid|non valid|incorrect|denied|scadut|expired|blocked)', txt):
     print('  hláška:', txt[max(0, m.start() - 60):m.end() + 60])
