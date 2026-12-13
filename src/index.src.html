@@ -1782,6 +1782,55 @@ function AxleGuide() {
     </div>
   );
 }
+/* Díly podle katalogu výrobce ADR (Cloud Function adr-lookup → adrspares.ricambio.net, dealerský účet FIMAS).
+   Zobrazuje jen NAŠE zboží spárované podle kódu ADR a počet dalších dílů k poptání; data portálu se nezveřejňují.
+   Funguje jen pro úplné číslo ze štítku (např. AA1VI1VCN003). */
+const ADR_LOOKUP_URL = 'https://europe-west1-adr-fimas.cloudfunctions.net/adr-lookup';
+const adrLookupCache = {};
+function AdrMakerParts({ input, hint, exclude }) {
+  const { products } = useApp();
+  const compact = String(input || '').replace(/[\s\-./]/g, '').toUpperCase();
+  const valid = /^[A-Z0-9]{8,20}$/.test(compact) && /\d/.test(compact) && /[A-Z]/.test(compact);
+  const [st, setSt] = useState(() => adrLookupCache[compact] || null);
+  useEffect(() => {
+    if(!valid) { setSt(null); return; }
+    if(adrLookupCache[compact]) { setSt(adrLookupCache[compact]); return; }
+    let live = true;
+    setSt({ loading: true });
+    const url = ADR_LOOKUP_URL + '?code=' + encodeURIComponent(compact) + (hint ? '&key=' + encodeURIComponent(hint) : '');
+    fetch(url).then(r => r.json()).catch(() => ({ ok: false }))
+      .then(j => { if(j && j.ok) adrLookupCache[compact] = j; if(live) setSt(j || { ok: false }); });
+    return () => { live = false; };
+  }, [compact, hint]);
+  if(!valid || !st || (st.ok && !st.found)) return null;
+  if(st.loading) return <p style={{fontSize:12,color:'rgba(255,255,255,0.5)',marginTop:16}}>⏳ Ověřuji v katalogu výrobce ADR…</p>;
+  if(!st.ok) return null;
+  const byDn = new Map();
+  (products || []).forEach(p => { const d = productDnum(p); if(d && !byDn.has(d)) byDn.set(d, p); });
+  const skip = new Set(exclude || []);
+  const list = [], seen = new Set();
+  (st.matched || []).forEach(m => { const p = byDn.get(m.dn); if(p && !seen.has(p.id) && !skip.has(m.dn)) { seen.add(p.id); list.push(p); } });
+  const inShop = (st.matched || []).filter(m => byDn.has(m.dn)).length;
+  return (
+    <div style={{marginTop:18}}>
+      <h4 style={{fontSize:15,margin:0,color:'var(--gold)'}}>🏭 Další díly podle katalogu výrobce ADR{st.key ? ' – ' + st.key : ''} ({list.length})</h4>
+      <p style={{fontSize:11,color:'rgba(255,255,255,0.45)',margin:'4px 0 8px'}}>
+        Výrobce uvádí pro tuto nápravu {st.total} pozic, {inShop} z nich máme v e-shopu{skip.size ? ' (díly uvedené výše se neopakují)' : ''}.
+      </p>
+      {list.length > 0 && (
+        <div style={{border:'1px solid rgba(255,255,255,0.1)',borderRadius:10,padding:'2px 8px'}}>
+          {list.map(p => <AxlePartRow key={p.id} p={p}/>)}
+        </div>
+      )}
+      {st.other > 0 && (
+        <p style={{fontSize:13,color:'rgba(255,255,255,0.6)',marginTop:8}}>
+          Dalších {st.other} {st.other === 1 ? 'díl' : st.other < 5 ? 'díly' : 'dílů'} z katalogu výrobce dodáme na objednávku – <a href={`https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent('Dobrý den, potřebuji díly pro nápravu ' + compact + '. Můžete mi připravit nabídku?')}`} target="_blank" rel="noopener noreferrer" style={{color:'var(--gold)',textDecoration:'underline'}}>pošlete nám číslo nápravy</a>.
+        </p>
+      )}
+    </div>
+  );
+}
+
 function AxleIdentification() {
   const { products, setPage, setSearch, setFilterCategory, setFilterSubcategory, setSelectedProduct, addToCart, showToast, typeIndex, details } = useApp();
   const [showOther, setShowOther] = useState({});
@@ -1883,7 +1932,7 @@ function AxleIdentification() {
         runIdentification(c, axle);
       }
     } else {
-      setResult({ error: true });
+      setResult({ error: true, input: c });
     }
   };
 
@@ -2015,6 +2064,9 @@ function AxleIdentification() {
               </div>
             ))}
 
+            <AdrMakerParts input={result.input} hint={(result.axleType || '') + (result.pcdCode || '') + (result.brakeCode || '')}
+              exclude={[...(result.axleParts || []), ...(result.brakeParts || [])].map(p => productDnum(p)).filter(Boolean)}/>
+
             {/* ===== WHATSAPP: Nenašli jste požadovaný díl? ===== */}
             <a href={`https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent('Dobrý den, hledám díl pro nápravu ' + (result.axleType || '') + (result.brakeCode ? ' s brzdou ' + result.brakeCode : '') + '. Můžete mi pomoci?')}`}
               target="_blank" rel="noopener noreferrer"
@@ -2044,6 +2096,7 @@ function AxleIdentification() {
         {result && result.error && (
           <div className="axle-result" style={{borderColor:'rgba(220,38,38,0.3)'}}>
             <p style={{fontSize:14,color:'rgba(255,255,255,0.7)'}}>Typ nápravy nebyl nalezen. Zkontrolujte kód a zkuste znovu, nebo nás <a href={`https://wa.me/${COMPANY.whatsapp}`} target="_blank" style={{color:'var(--gold)',textDecoration:'underline'}}>kontaktujte na WhatsApp</a>.</p>
+            <AdrMakerParts input={result.input} hint="" exclude={[]}/>
           </div>
         )}
       </div>
