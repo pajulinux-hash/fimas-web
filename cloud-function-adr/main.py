@@ -9,6 +9,9 @@ GET ?code=AA1VI1VCN003[&key=VI1VC]
 - Zákazníkovi se vrací jen NAŠE zboží (d-čísla z obchod.fimas.cz) a počet dalších dílů – popisy
   ani kódy z portálu se nezveřejňují.
 - Šetrnost k portálu: cache podle klíče typu, max DAILY_LIMIT nových dotazů denně, max IP_LIMIT za hodinu z jedné IP.
+- PRAVIDLO (Pavel, 13. 12. 2026): když dojde limit, NEPOKRAČOVAT za cenu navýšení – číslo se zapíše do fronty
+  adrQueue a dohledá se, až bude limit opět volný (další den). Žádné automatické navyšování limitů, instancí
+  ani placené služby (plánovač apod.); max-instances=2, min-instances=0.
 """
 import json, os, re, time, threading
 from datetime import datetime, timezone
@@ -204,12 +207,63 @@ def _fresh(doc):
     return at and (datetime.now(timezone.utc) - at).days < CACHE_DAYS
 
 
+def _store(code, res):
+    """Uloží výsledek portálu do cache; vrátí (klíč, záznam) nebo (None, None) když číslo portál nezná."""
+    col_code, col_key = db().collection('adrCode'), db().collection('adrLookup')
+    if not res:
+        col_code.document(code).set({'key': None, 'at': firestore.SERVER_TIMESTAMP})
+        return None, None
+    entry = {'parts': [{'pos': p[0], 'code': p[1], 'qty': p[2]} for p in res['parts']],
+             'at': datetime.now(timezone.utc), 'example': code}
+    col_key.document(res['key']).set(entry)
+    col_code.document(code).set({'key': res['key'], 'at': firestore.SERVER_TIMESTAMP})
+    return res['key'], entry
+
+
+def _enqueue(code, why):
+    """Limit vyčerpán / portál nedostupný → číslo zapsat a dohledat, až bude limit opět volný.
+    Žádné automatické navyšování limitu ani placené služby (žádný plánovač) – frontu odbavuje
+    volání ?drain=1, které posílá web zákazníka na pozadí, a to jen v rámci denního limitu."""
+    db().collection('adrQueue').document(code).set({'at': firestore.SERVER_TIMESTAMP, 'why': why}, merge=True)
+
+
+def _queue_size():
+    try:
+        return len(list(db().collection('adrQueue').limit(50).stream()))
+    except Exception:
+        return 0
+
+
+def _drain(h):
+    """Dohledá jedno zapsané číslo z fronty – jen když je denní limit volný."""
+    q = list(db().collection('adrQueue').order_by('at').limit(1).stream())
+    if not q:
+        return (json.dumps({'ok': True, 'drained': 0, 'left': 0}), 200, h)
+    if not _daily_ok():
+        return (json.dumps({'ok': True, 'drained': 0, 'left': _queue_size(), 'limit': True}), 200, h)
+    code = q[0].id
+    with _lock:
+        res = _portal_search(code)
+    _store(code, res)
+    q[0].reference.delete()
+    return (json.dumps({'ok': True, 'drained': 1, 'left': _queue_size()}), 200, h)
+
+
 @functions_framework.http
 def adr_lookup(request):
     origin = request.headers.get('Origin', '')
     h = _headers(origin)
     if request.method == 'OPTIONS':
         return ('', 204, h)
+    if request.args.get('drain'):
+        try:
+            ip = (request.headers.get('X-Forwarded-For') or request.remote_addr or '').split(',')[0].strip()
+            if not _ip_ok(ip):
+                return (json.dumps({'ok': True, 'drained': 0}), 200, h)
+            return _drain(h)
+        except Exception as e:  # noqa
+            print('adr-lookup drain error:', repr(e))
+            return (json.dumps({'ok': False, 'drained': 0}), 200, h)
     code = re.sub(r'[\s\-./]', '', (request.args.get('code') or '')).upper()
     hint = re.sub(r'[^A-Z0-9]', '', (request.args.get('key') or '').upper())
     if not CODE_RE.match(code):
@@ -234,24 +288,26 @@ def adr_lookup(request):
             if not _ip_ok(ip):
                 return (json.dumps({'ok': False, 'error': 'příliš mnoho dotazů, zkuste to později'}), 429, h)
             if not _daily_ok():
-                return (json.dumps({'ok': False, 'error': 'denní limit dotazů vyčerpán'}), 429, h)
-            with _lock:
-                res = _portal_search(code)
+                _enqueue(code, 'limit')
+                return (json.dumps({'ok': False, 'queued': True,
+                                    'error': 'denní limit dotazů vyčerpán – číslo je zapsané, dohledá se, až bude limit opět volný'}), 429, h)
+            try:
+                with _lock:
+                    res = _portal_search(code)
+            except Exception as e:  # noqa
+                print('adr-lookup portal error:', repr(e))
+                _enqueue(code, 'portal')
+                return (json.dumps({'ok': False, 'queued': True, 'error': 'katalog výrobce je teď nedostupný – číslo je zapsané'}), 503, h)
             cached = False
-            if not res:
-                col_code.document(code).set({'key': None, 'at': firestore.SERVER_TIMESTAMP})
+            key, entry = _store(code, res)
+            if not key:
                 return (json.dumps({'ok': True, 'found': False}), 200, h)
-            key = res['key']
-            entry = {'parts': [{'pos': p[0], 'code': p[1], 'qty': p[2]} for p in res['parts']],
-                     'at': datetime.now(timezone.utc), 'example': code}
-            col_key.document(key).set(entry)
-            col_code.document(code).set({'key': key, 'at': firestore.SERVER_TIMESTAMP})
         elif not c.exists:
             col_code.document(code).set({'key': key, 'at': firestore.SERVER_TIMESTAMP})
         parts = [[p['pos'], p['code'], p.get('qty', '1')] for p in entry.get('parts', [])]
         matched, other = _match(parts)
         return (json.dumps({'ok': True, 'found': True, 'key': key, 'matched': matched, 'other': other,
-                            'total': len(parts), 'cached': cached}), 200, h)
+                            'total': len(parts), 'cached': cached, 'queue': _queue_size()}), 200, h)
     except Exception as e:  # noqa
         print('adr-lookup error:', repr(e))
         return (json.dumps({'ok': False, 'error': 'katalog výrobce je teď nedostupný'}), 503, h)
