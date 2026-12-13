@@ -68,11 +68,18 @@ def _login():
     if not user or not pwd:
         raise RuntimeError('chybí přihlašovací údaje (Secret Manager adr-portal-login / adr-portal-password)')
     s = requests.Session()
-    s.headers['User-Agent'] = UA
+    s.headers.update({'User-Agent': UA, 'Referer': LOGIN_URL, 'Origin': 'https://adrspares.ricambio.net'})
+    # cookies, které v prohlížeči nastavuje skript portálu
+    for k, v in (('_ADR001_screen_width', '1280'), ('_ADR001_screen_height', '900'), ('_cc_visited', '1')):
+        s.cookies.set(k, v, domain='adrspares.ricambio.net', path='/')
     s.get(LOGIN_URL, timeout=20)
     r = s.post(LOGIN_URL, data={'CE_5_LOGIN_CATALOGUE': user, 'CE_5_PASSWORD_CATALOGUE': pwd,
-                                'CE_5_SUBMIT_CATALOGUE': 'OK'}, timeout=20)
+                                'CE_5_SUBMIT_CATALOGUE': 'Login'}, timeout=20)
     if _logged_out(r.text) and _logged_out(s.get(LOGIN_URL, timeout=20).text):
+        m = re.search(r'<title>([^<]*)</title>', r.text)
+        msg = re.search(r'(?i)(password|username|login)[^<]{0,80}(errat|wrong|invalid|non valid|incorrect)[^<]{0,40}', r.text)
+        print('login fail: status', r.status_code, 'url', r.url[-80:], 'title', m.group(1) if m else '',
+              'cookies', sorted(s.cookies.keys()), 'msg', msg.group(0) if msg else '', 'login/pwd set', bool(user), bool(pwd))
         raise RuntimeError('přihlášení do portálu ADR se nezdařilo')
     _session['s'] = s
     return s
