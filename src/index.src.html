@@ -1799,19 +1799,12 @@ function AdrMakerParts({ input, hint, exclude }) {
     setSt({ loading: true });
     const url = ADR_LOOKUP_URL + '?code=' + encodeURIComponent(compact) + (hint ? '&key=' + encodeURIComponent(hint) : '');
     fetch(url).then(r => r.json()).catch(() => ({ ok: false }))
-      .then(j => {
-        if(j && j.ok) adrLookupCache[compact] = j;
-        if(live) setSt(j || { ok: false });
-        // čísla zapsaná při vyčerpaném limitu dohledat na pozadí (jen v rámci denního limitu, nic se nenavyšuje)
-        if(j && j.queue > 0 && !window.__adrDrained) { window.__adrDrained = true; fetch(ADR_LOOKUP_URL + '?drain=1').catch(() => {}); }
-      });
+      .then(j => { if(j && j.ok) adrLookupCache[compact] = j; if(live) setSt(j || { ok: false }); });
     return () => { live = false; };
   }, [compact, hint]);
   if(!valid || !st || (st.ok && !st.found)) return null;
   if(st.loading) return <p style={{fontSize:12,color:'rgba(255,255,255,0.5)',marginTop:16}}>⏳ Ověřuji v katalogu výrobce ADR…</p>;
-  if(!st.ok) return st.queued ? (
-    <p style={{fontSize:12,color:'rgba(255,255,255,0.55)',marginTop:16}}>🏭 Katalog výrobce ADR je teď vytížený. Číslo nápravy jsme si zapsali a díly k němu dohledáme – zkuste to prosím zítra, nebo nám rovnou <a href={`https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent('Dobrý den, potřebuji díly pro nápravu ' + compact + '.')}`} target="_blank" rel="noopener noreferrer" style={{color:'var(--gold)',textDecoration:'underline'}}>napište</a>.</p>
-  ) : null;
+  if(!st.ok) return null;
   const byDn = new Map();
   (products || []).forEach(p => { const d = productDnum(p); if(d && !byDn.has(d)) byDn.set(d, p); });
   const skip = new Set(exclude || []);
