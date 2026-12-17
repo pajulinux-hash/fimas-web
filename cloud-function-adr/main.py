@@ -6,8 +6,8 @@ GET ?code=AA1VI1VCN003[&key=VI1VC]
 - Přihlašuje se dealerským účtem FIMAS (Secret Manager: adr-portal-login, adr-portal-password).
 - Výsledek portálu se ukládá do Firestore (adrLookup/{klíč typu}, adrCode/{číslo}); kolekce jsou
   pro klienty nepřístupné (firestore.rules → catch-all deny), čte je jen tato funkce.
-- Zákazníkovi se vrací jen NAŠE zboží (d-čísla z obchod.fimas.cz) a počet dalších dílů – popisy
-  ani kódy z portálu se nezveřejňují.
+- Zákazníkovi se vrací NAŠE zboží (d-čísla z obchod.fimas.cz) a seznam zbývajících dílů (kód ADR,
+  název z katalogu, ks na nápravu) – rozhodnutí Pavla 17. 12. 2026 (dřív jen jejich počet).
 - Šetrnost k portálu: cache podle klíče typu, max DAILY_LIMIT nových dotazů denně, max IP_LIMIT za hodinu z jedné IP.
 """
 import json, os, re, time, threading
@@ -101,12 +101,15 @@ def _parse(html):
                  for c in re.findall(r'<td[^>]*>(.*?)</td>', row, flags=re.S | re.I)]
         cells = [c for c in cells if c]
         qty = cells[-1] if cells and re.match(r'^\d+$', cells[-1]) else '1'
-        parts.append([bits[0], bits[1].strip().upper(), qty])
+        code = bits[1].strip().upper()
+        ci = next((i for i, c in enumerate(cells) if c.upper() == code), -1)
+        desc = cells[ci + 1] if 0 <= ci < len(cells) - 1 and not re.match(r'(?i)^on demand$|^\d+$', cells[ci + 1]) else ''
+        parts.append([bits[0], code, qty, desc[:200]])
     if not parts:  # záloha: jen skrytá pole, bez řádků tabulky
         for v in re.findall(r'name="DISTFastAddCode\d+"[^>]*value="([^"]*)"', html):
             bits = v.split('@')
             if len(bits) >= 2 and bits[1]:
-                parts.append([bits[0], bits[1].strip().upper(), '1'])
+                parts.append([bits[0], bits[1].strip().upper(), '1', ''])
     if not parts or title.upper().startswith('A.D.R.'):
         return None
     return {'key': re.sub(r'[^A-Z0-9]', '', title.upper()), 'parts': parts}
@@ -154,23 +157,35 @@ def _load_index():
     return prods
 
 
+def _find(prods, code):
+    rx = re.compile(r'(?<![A-Z0-9])' + re.escape(code) + r'(?![A-Z0-9])')
+    hits = [dn for dn, t in prods.items() if rx.search(t)]
+    if not hits and len(code) >= 7:
+        c = code.replace(' ', '')
+        hits = [dn for dn, t in prods.items() if c in t.replace(' ', '')]
+    return hits
+
+
 def _match(parts):
+    """parts: [pos, kód ADR, ks, popis]. Kód s pomlčkou a číslem (9RC22L1-10 = balení 10 ks na blistru)
+    se páruje i podle části před pomlčkou."""
     prods = _load_index()
-    matched, other, seen = [], 0, set()
-    for pos, code, _qty in parts:
-        rx = re.compile(r'(?<![A-Z0-9])' + re.escape(code) + r'(?![A-Z0-9])')
-        hits = [dn for dn, t in prods.items() if rx.search(t)]
-        if not hits and len(code) >= 7:
-            c = code.replace(' ', '')
-            hits = [dn for dn, t in prods.items() if c in t.replace(' ', '')]
+    matched, rest, seen = [], [], set()
+    for p in parts:
+        pos, code, qty = p[0], p[1], p[2]
+        desc = p[3] if len(p) > 3 else ''
+        hits = _find(prods, code)
+        base = re.match(r'^(.{5,}?)-\d+$', code)
+        if not hits and base:
+            hits = _find(prods, base.group(1))
         if not hits:
-            other += 1
+            rest.append({'pos': pos, 'code': code, 'name': desc, 'qty': qty})
             continue
         for dn in hits[:3]:
             if dn not in seen:
                 seen.add(dn)
                 matched.append({'dn': dn, 'pos': pos})
-    return matched, other
+    return matched, rest
 
 
 # ---------- limity ----------
@@ -227,7 +242,7 @@ def adr_lookup(request):
             key = hint
         if key:
             k = col_key.document(key).get()
-            if k.exists and _fresh(k.to_dict()):
+            if k.exists and _fresh(k.to_dict()) and (k.to_dict() or {}).get('v', 1) >= 2:
                 entry = k.to_dict()
         if not entry:
             ip = (request.headers.get('X-Forwarded-For') or request.remote_addr or '').split(',')[0].strip()
@@ -242,15 +257,15 @@ def adr_lookup(request):
                 col_code.document(code).set({'key': None, 'at': firestore.SERVER_TIMESTAMP})
                 return (json.dumps({'ok': True, 'found': False}), 200, h)
             key = res['key']
-            entry = {'parts': [{'pos': p[0], 'code': p[1], 'qty': p[2]} for p in res['parts']],
-                     'at': datetime.now(timezone.utc), 'example': code}
+            entry = {'parts': [{'pos': p[0], 'code': p[1], 'qty': p[2], 'desc': p[3]} for p in res['parts']],
+                     'at': datetime.now(timezone.utc), 'example': code, 'v': 2}
             col_key.document(key).set(entry)
             col_code.document(code).set({'key': key, 'at': firestore.SERVER_TIMESTAMP})
         elif not c.exists:
             col_code.document(code).set({'key': key, 'at': firestore.SERVER_TIMESTAMP})
-        parts = [[p['pos'], p['code'], p.get('qty', '1')] for p in entry.get('parts', [])]
-        matched, other = _match(parts)
-        return (json.dumps({'ok': True, 'found': True, 'key': key, 'matched': matched, 'other': other,
+        parts = [[p['pos'], p['code'], p.get('qty', '1'), p.get('desc', '')] for p in entry.get('parts', [])]
+        matched, rest = _match(parts)
+        return (json.dumps({'ok': True, 'found': True, 'key': key, 'matched': matched, 'other': len(rest), 'rest': rest,
                             'total': len(parts), 'cached': cached}), 200, h)
     except Exception as e:  # noqa
         print('adr-lookup error:', repr(e))

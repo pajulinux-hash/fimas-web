@@ -1824,8 +1824,30 @@ function AdrMakerParts({ input, hint, exclude }) {
       )}
       {st.other > 0 && (
         <p style={{fontSize:13,color:'rgba(255,255,255,0.6)',marginTop:8}}>
-          Dalších {st.other} {st.other === 1 ? 'díl' : st.other < 5 ? 'díly' : 'dílů'} z katalogu výrobce dodáme na objednávku – <a href={`https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent('Dobrý den, potřebuji díly pro nápravu ' + compact + '. Můžete mi připravit nabídku?')}`} target="_blank" rel="noopener noreferrer" style={{color:'var(--gold)',textDecoration:'underline'}}>pošlete nám číslo nápravy</a>.
+          Dalších {st.other} {st.other === 1 ? 'díl' : st.other < 5 ? 'díly' : 'dílů'} z katalogu výrobce dodáme na objednávku – <a href={`https://wa.me/${COMPANY.whatsapp}?text=${encodeURIComponent('Dobrý den, potřebuji díly pro nápravu ' + compact + (st.rest && st.rest.length ? ': ' + st.rest.map(r => r.code + ' (' + r.qty + ' ks)').join(', ') : '') + '. Můžete mi připravit nabídku?')}`} target="_blank" rel="noopener noreferrer" style={{color:'var(--gold)',textDecoration:'underline'}}>pošlete nám číslo nápravy</a>.
         </p>
+      )}
+      {st.rest && st.rest.length > 0 && (
+        <div style={{overflowX:'auto',marginTop:6}}>
+          <table style={{width:'100%',borderCollapse:'collapse',fontSize:12,color:'rgba(255,255,255,0.8)'}}>
+            <thead>
+              <tr style={{textAlign:'left',color:'rgba(255,255,255,0.5)',borderBottom:'1px solid rgba(255,255,255,0.15)'}}>
+                <th style={{padding:'6px 8px',whiteSpace:'nowrap'}}>Číslo ADR</th>
+                <th style={{padding:'6px 8px'}}>Název (katalog výrobce)</th>
+                <th style={{padding:'6px 8px',whiteSpace:'nowrap',textAlign:'right'}}>ks na nápravu</th>
+              </tr>
+            </thead>
+            <tbody>
+              {st.rest.map((r, i) => (
+                <tr key={r.code + i} style={{borderBottom:'1px solid rgba(255,255,255,0.06)'}}>
+                  <td style={{padding:'6px 8px',fontFamily:"'JetBrains Mono',monospace",whiteSpace:'nowrap',color:'var(--gold)'}}>{r.code}</td>
+                  <td style={{padding:'6px 8px'}}>{r.name || '—'}</td>
+                  <td style={{padding:'6px 8px',textAlign:'right'}}>{r.qty}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
