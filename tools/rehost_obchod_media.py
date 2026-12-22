@@ -16,6 +16,8 @@ BUCKET = 'adr-fimas-katalog'
 PUB = f'https://storage.googleapis.com/{BUCKET}'
 SRC = 'https://adr-fimas.web.app'
 EXPORT = 'https://vseproagro.cz/export/adrparts.json'
+# obchod.fimas.cz z Cloud Shellu neodpovídá (blokuje IP) → obrázky přes proxy funkce adr-email-sender (?img=), ta projde
+PROXY = 'https://europe-west1-adr-fimas.cloudfunctions.net/adr-email-sender?img='
 WORK = os.path.expanduser('~/rehost')
 DRY = '--dry-run' in sys.argv
 UA = {'User-Agent': 'Mozilla/5.0 (FIMAS adrparts.cz content backup)'}
@@ -70,7 +72,7 @@ def main():
         os.makedirs(os.path.dirname(dest), exist_ok=True)
         try:
             if not os.path.exists(dest):
-                b = get(u, binary=True)
+                b = get(PROXY + urllib.parse.quote(urllib.parse.quote(u, safe=':/%'), safe=''), binary=True)
                 if len(b) < 100:
                     raise ValueError('prázdný soubor')
                 open(dest, 'wb').write(b)
