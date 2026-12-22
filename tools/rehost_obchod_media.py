@@ -18,12 +18,13 @@ SRC = 'https://adr-fimas.web.app'
 EXPORT = 'https://vseproagro.cz/export/adrparts.json'
 WORK = os.path.expanduser('~/rehost')
 DRY = '--dry-run' in sys.argv
-UA = {'User-Agent': 'Mozilla/5.0 (FIMAS adrparts.cz – záloha obsahu)'}
+UA = {'User-Agent': 'Mozilla/5.0 (FIMAS adrparts.cz content backup)'}
 IMG_RE = re.compile(r'https?://obchod\.fimas\.cz/[^"\'\s<>)\\]+?\.(?:jpe?g|png|gif|webp|svg)(?![\w%])', re.I)
 LINK_RE = re.compile(r'https?://obchod\.fimas\.cz(?:/[^"\'\s<>)\\]*)?', re.I)
 
 
 def get(url, binary=False):
+    url = urllib.parse.quote(url, safe=':/?&=%#~+@,;!$\'()*[]')   # diakritika v adrese obrázku
     req = urllib.request.Request(url, headers=UA)
     with urllib.request.urlopen(req, timeout=60) as r:
         b = r.read()
