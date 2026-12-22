@@ -5,7 +5,7 @@ Odesílá HTML e-maily:
   - type 'withdrawal' → odstoupení od smlouvy na ORDER_EMAIL + kopie zákazníkovi
   - type 'offer'      → nabídka zákazníkovi (+ kopie na ORDER_EMAIL), PDF v příloze;
                         smí odeslat jen přihlášený admin (Firebase ID token v Authorization)
-  - GET ?img=URL      → fotka produktu z obchod.fimas.cz s hlavičkou CORS
+  - GET ?img=URL      → fotka produktu (vseproagro.cz, záloha na storage.googleapis.com, dříve obchod.fimas.cz) s hlavičkou CORS
                         (e-shop ji neposílá, bez ní nejde fotka vložit do PDF nabídky)
 
 Odesílatel všech e-mailů = SMTP_USER (adr.parts.cz@gmail.com).
@@ -36,7 +36,7 @@ EMAIL_RE = re.compile(r'^[^@\s<>,;]+@[^@\s<>,;]+\.[^@\s<>,;]+$')
 PROJECT_ID = 'adr-fimas'
 ADMIN_EMAILS = {'pajulinux@gmail.com'}  # stejný seznam jako ADMIN_EMAILS v index.html a firestore.rules
 MAX_ATTACHMENT = 8 * 1024 * 1024
-IMG_RE = re.compile(r'^https://obchod\.fimas\.cz/[^\s?#]+\.(jpe?g|png|gif|webp)$', re.I)
+IMG_RE = re.compile(r'^https://(obchod\.fimas\.cz|vseproagro\.cz|storage\.googleapis\.com/adr-fimas-katalog)/[^\s?#]+\.(jpe?g|png|gif|webp)$', re.I)
 MAX_IMG = 4 * 1024 * 1024
 
 

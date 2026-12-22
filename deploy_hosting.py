@@ -10,12 +10,14 @@ Spouští se v Google Cloud Shellu (autorizace = gcloud účet vlastníka projek
 
 Použití:  python3 deploy_hosting.py            (nasadí)
           python3 deploy_hosting.py --dry-run  (jen ukáže, co by nasadil)
+          python3 deploy_hosting.py --channel=preview  (náhled na adrese adr-fimas--preview-….web.app, ostrý web beze změny)
 """
 import gzip, hashlib, json, os, subprocess, sys, urllib.request, urllib.error
 
 SITE = 'adr-fimas'
 API = 'https://firebasehosting.googleapis.com/v1beta1'
 DRY = '--dry-run' in sys.argv
+CHANNEL = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--channel=')), '')
 HERE = os.path.dirname(os.path.abspath(__file__))
 NO_CACHE = ['/', '/index.html', '/sw.js', '/manifest.json']
 # dlouhá mezipaměť pro statické soubory (app.<hash>.js má otisk v názvu → rok, neměnné)
@@ -110,6 +112,15 @@ def main():
     for h in need:
         call('POST', f"{pop['uploadUrl']}/{h}", raw=gz[h], ctype='application/octet-stream')
     call('PATCH', f'{API}/{vname}?update_mask=status', {'status': 'FINALIZED'})
+    if CHANNEL:
+        chs = call('GET', f'{API}/sites/{SITE}/channels?pageSize=100').get('channels', [])
+        ch = next((c for c in chs if c['name'].endswith('/channels/' + CHANNEL)), None)
+        if not ch:
+            ch = call('POST', f'{API}/sites/{SITE}/channels?channelId={CHANNEL}', {'ttl': '1209600s'})
+        r = call('POST', f'{API}/sites/{SITE}/channels/{CHANNEL}/releases?versionName={vname}', {'message': 'Náhled ' + CHANNEL})
+        ch = call('GET', f'{API}/sites/{SITE}/channels/{CHANNEL}')
+        print('HOTOVO – NÁHLED:', ch.get('url'), '| platnost do', ch.get('expireTime'), '| ostrý web beze změny')
+        return
     r = call('POST', f'{API}/sites/{SITE}/releases?versionName={vname}', {'message': 'E-shop ADR Parts nahrazuje katalog'})
     print('HOTOVO – vydáno:', r.get('name'), r.get('releaseTime'))
 

@@ -22,7 +22,8 @@ Q = '&LN=2&CEPV=ADR001&CELN=1&CEME=2'
 LOGIN_URL = BASE + '?ID_COUNT=ce_5_login' + Q
 SEARCH_URL = BASE + '?ID_COUNT=ce_5_matricola' + Q
 DATA_URL = 'https://storage.googleapis.com/adr-fimas-katalog/data.json'
-DETAILS_URL = 'https://adr-fimas.web.app/adr-details.json'
+DETAILS_URL = 'https://storage.googleapis.com/adr-fimas-katalog/adr-details.json'   # od přechodu na vseproagro.cz (dříve hosting)
+DETAILS_URL_OLD = 'https://adr-fimas.web.app/adr-details.json'
 UA = 'Mozilla/5.0 (FIMAS adrparts.cz katalog)'
 
 DAILY_LIMIT = int(os.environ.get('DAILY_LIMIT', '150'))
@@ -140,18 +141,24 @@ def _load_index():
     if time.time() - _index['at'] < INDEX_TTL and _index['prods']:
         return _index['prods']
     data = requests.get(DATA_URL, timeout=30).json()
-    try:
-        det = requests.get(DETAILS_URL, timeout=30).json().get('products', {})
-    except Exception:
-        det = {}
+    det = {}
+    for u in (DETAILS_URL, DETAILS_URL_OLD):
+        try:
+            det = requests.get(u, timeout=30).json().get('products', {})
+            if det:
+                break
+        except Exception:
+            det = {}
     prods = {}
     for p in data:
-        m = re.search(r'-d(\d+)\.htm', p.get('url') or '')
-        if not m:
-            continue
-        dn = m.group(1)
+        dn = str(p.get('dn') or '')                       # nová data (vseproagro.cz) nesou d-číslo v poli dn
+        if not dn:
+            m = re.search(r'-d(\d+)\.htm', p.get('url') or '')
+            if not m:
+                continue
+            dn = m.group(1)
         e = det.get(dn) or {}
-        txt = ' '.join([p.get('name') or '', p.get('subtitle') or ''] + [str(x[1]) for x in e.get('p') or []])
+        txt = ' '.join([p.get('name') or '', p.get('subtitle') or ''] + [str(x[1]) for x in e.get('p') or []] + [str(o) for o in e.get('o') or []])
         prods[dn] = (prods.get(dn, '') + ' ' + _norm(txt)).strip()
     _index.update(at=time.time(), prods=prods)
     return prods
