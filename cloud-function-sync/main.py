@@ -92,11 +92,12 @@ def build(ex, static):
         images = [u for u in (p.get('images') or []) if isinstance(u, str) and u.startswith('http')]
         oem = [o for o in (p.get('oem') or []) if o]
         paths = [c for c in (p.get('categories') or []) if isinstance(c, list) and c]
-        cats = []
+        cats, parent_of = [], {}
         for path in paths:
             leaf = path[-1]
             if leaf not in cats:
                 cats.append(leaf)
+                parent_of[leaf] = path[-2] if len(path) >= 2 else ''
         if not cats:
             cats = [ROOT]
         for leaf in cats:
@@ -109,7 +110,7 @@ def build(ex, static):
                 'stock': 'skladem' if status == 'skladem' else 'není skladem',
                 'stock_status': status, 'stock_text': st.get('text') or '',
                 'image': images[0] if images else '',
-                'category': leaf, 'url': p.get('url') or '',
+                'category': leaf, 'parent': parent_of.get(leaf, ''), 'url': p.get('url') or '',
                 'description': f'Kategorie: {leaf}\nČíslo dílu: {", ".join(oem)}' if oem else f'Kategorie: {leaf}',
                 'source': 'vseproagro.cz',
             })

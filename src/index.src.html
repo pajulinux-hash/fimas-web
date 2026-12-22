@@ -1002,7 +1002,12 @@ BRAKE_SUBCATS.forEach(bs => bs.ax.forEach(a => ALL_BRAKE_CODES.add(a)));
    Z toho se staví index: kód nápravy → díly, kód brzdy → díly. Ruční tabulky
    AXLE_PRODUCTS_MAP / BRAKE_SUBCATS slouží jen jako záloha, když data nejsou k dispozici. */
 let TYPE_INDEX = { axles: new Map(), brakes: [], brakeCodes: new Set(), ready: false };
-function parseTypeCategory(cat) {
+function parseTypeCategory(cat, parent) {
+  // vseproagro.cz: podskupiny TYP NÁPRAVY se jmenují jen „NA“, „VR, VS“ (bez „~“) → typ nápravy podle nadřazené kategorie
+  if(cat && cat.indexOf('~') < 0 && parent && /^TYP NÁPRAVY/i.test(parent)) {
+    const codes = cat.match(/\b[A-Z0-9]{2}\b/g) || [];
+    return codes.length ? { kind:'axle', codes, label:cat } : null;
+  }
   if(!cat || cat.indexOf('~') < 0) return null;
   const parts = cat.split('~').map(x => x.trim());
   if(/^\d{3}x\d{2,3}$/.test(parts[0])) {
@@ -1093,7 +1098,7 @@ function TypeDrawings({ images, title, dark }) {
 function buildTypeIndex(raw) {
   const axles = new Map(), brakes = new Map(), brakeCodes = new Set();
   (raw || []).forEach(p => {
-    const t = parseTypeCategory(p.category);
+    const t = parseTypeCategory(p.category, p.parent);
     const dn = t && rowDn(p);
     if(!dn) return;
     if(t.kind === 'axle') {
