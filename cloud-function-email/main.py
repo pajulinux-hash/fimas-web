@@ -14,7 +14,7 @@ Odpovědi zákazníků jdou na REPLY_TO (info@fimas.cz).
 Proměnné prostředí (nastavují se při deployi):
   SMTP_USER   - adr.parts.cz@gmail.com
   SMTP_PASS   - heslo aplikace Google pro adr.parts.cz@gmail.com (16 znaků, bez mezer)
-  ORDER_EMAIL - kam chodí objednávky (TEST: adr@fimas.cz → PRODUKCE: fimasinfo@gmail.com)
+  ORDER_EMAIL - kam chodí objednávky, více adres čárkou (od 22. 12. 2026: adr@fimas.cz,obchod@fimas.cz)
   REPLY_TO    - adresa pro odpovědi zákazníků (výchozí info@fimas.cz)
 """
 import functions_framework
@@ -116,7 +116,9 @@ def send_order_email(request):
 
         smtp_user = os.environ.get('SMTP_USER', '')
         smtp_pass = os.environ.get('SMTP_PASS', '')
-        order_email = os.environ.get('ORDER_EMAIL', 'adr@fimas.cz')
+        # více adres oddělených čárkou, např. "adr@fimas.cz,obchod@fimas.cz" (od 22. 12. 2026)
+        order_emails = [e.strip() for e in os.environ.get('ORDER_EMAIL', 'adr@fimas.cz').split(',') if EMAIL_RE.match(e.strip())] or ['adr@fimas.cz']
+        order_email = ', '.join(order_emails)
         reply_to = os.environ.get('REPLY_TO', 'info@fimas.cz')
 
         if not smtp_user or not smtp_pass:
@@ -153,7 +155,7 @@ def send_order_email(request):
 
             # 1) Interní e-mail pro FIMAS – odpověď půjde přímo zákazníkovi
             try:
-                _send(server, smtp_user, order_email, internal_subject, html_content,
+                _send(server, smtp_user, order_emails, internal_subject, html_content,
                       reply_to=customer_email if valid_customer else reply_to, attachments=attachments)
                 sent_to.append(order_email)
             except Exception as e:
@@ -183,7 +185,8 @@ def send_order_email(request):
 def _send(server, from_addr, to_addr, subject, html, reply_to=None, attachments=None):
     msg = MIMEMultipart('mixed') if attachments else MIMEMultipart('alternative')
     msg['From'] = formataddr((SENDER_NAME, from_addr))
-    msg['To'] = to_addr
+    to_list = to_addr if isinstance(to_addr, (list, tuple)) else [to_addr]
+    msg['To'] = ', '.join(to_list)
     msg['Subject'] = subject
     msg['Date'] = formatdate(localtime=True)
     msg['Message-ID'] = make_msgid(domain='adrparts.cz')
@@ -206,4 +209,4 @@ def _send(server, from_addr, to_addr, subject, html, reply_to=None, attachments=
             part = MIMEApplication(raw, _subtype='pdf' if name.lower().endswith('.pdf') else 'octet-stream')
             part.add_header('Content-Disposition', 'attachment', filename=name)
             msg.attach(part)
-    server.sendmail(from_addr, [to_addr], msg.as_string())
+    server.sendmail(from_addr, list(to_list), msg.as_string())

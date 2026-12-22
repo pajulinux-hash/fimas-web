@@ -645,7 +645,7 @@ function mergeProducts(embedded, dataJsonRaw) {
   console.log('[ADR E-shop] Merged: ' + embedded.length + ' embedded (' + matched + ' synced) + ' + addedCount + ' from data.json = ' + visible.length + ' total');
   return visible;
 }
-const ORDER_EMAIL = 'adr@fimas.cz'; // TEST: adr@fimas.cz → PRODUKCE: fimasinfo@gmail.com
+const ORDER_EMAIL = 'adr@fimas.cz,obchod@fimas.cz'; // kam chodí objednávky (mailto i kopie); od 22. 12. 2026 i obchod@fimas.cz
 // Cloud Function URL for sending HTML order emails
 // Deploy: see cloud-function-email/DEPLOY.md
 const EMAIL_FUNCTION_URL = 'https://europe-west1-adr-fimas.cloudfunctions.net/adr-email-sender';
