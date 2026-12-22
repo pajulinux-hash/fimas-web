@@ -66,7 +66,8 @@ def main():
     print('obrázků z obchod.fimas.cz:', len(imgs))
 
     mapping, failed = {}, []
-    for i, u in enumerate(imgs, 1):
+
+    def one(u):
         name = local_name(u)
         dest = os.path.join(WORK, 'media', name)
         os.makedirs(os.path.dirname(dest), exist_ok=True)
@@ -76,11 +77,19 @@ def main():
                 if len(b) < 100:
                     raise ValueError('prázdný soubor')
                 open(dest, 'wb').write(b)
-            mapping[u] = f'{PUB}/media/obchod/{urllib.parse.quote(name)}'
+            return u, f'{PUB}/media/obchod/{urllib.parse.quote(name)}', None
         except Exception as e:  # noqa
-            failed.append((u, repr(e)[:80]))
-        if i % 50 == 0:
-            print(f'  {i}/{len(imgs)}')
+            return u, None, repr(e)[:80]
+
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for i, (u, new_url, err) in enumerate(pool.map(one, imgs), 1):
+            if new_url:
+                mapping[u] = new_url
+            else:
+                failed.append((u, err))
+            if i % 50 == 0:
+                print(f'  {i}/{len(imgs)}', flush=True)
     print('staženo:', len(mapping), '| chyby:', len(failed))
     for u, e in failed[:20]:
         print('   CHYBA', u, e)
